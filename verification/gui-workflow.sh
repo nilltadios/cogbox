@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drive a real Gear Lever COSMIC window through its `ui` controls on a
+# Drive a real Cogbox window through its `ui` controls on a
 # disposable home folder (never the real one). Needs a Wayland session.
 # The desktop's COSMIC theme files are copied (read-only) into the fixture so
 # renders use the real accent; ~/.config/cosmic itself is never written.
@@ -7,16 +7,16 @@
 # Usage: verification/gui-workflow.sh [BUILD_DIR]   (default target/debug)
 # Expected: "ok:" lines, renders under the output folder, "PASS", exit 0.
 set -euo pipefail
-# Test windows go to a separate virtual desktop (verification/on-desktop.sh),
-# never onto the desktop in use. GEARLEVER_TEST_HERE=1 opts out.
-if [[ -z ${GEARLEVER_ON_TEST_DESKTOP:-} && -z ${GEARLEVER_TEST_HERE:-} ]]; then
+# Test windows stay behind all other windows (verification/keep-behind.sh), so
+# they never cover the desktop in use. GEARLEVER_TEST_HERE=1 opts out.
+if [[ -z ${GEARLEVER_KEPT_BEHIND:-} && -z ${GEARLEVER_TEST_HERE:-} ]]; then
   here=$(dirname -- "$0")
-  if [[ -n ${GEARLEVER_DESKTOP_BUS:-} ]]; then exec "$here/on-desktop.sh" "$0" "$@"; fi
-  exec "$here/on-desktop.sh" "$here/private-bus.sh" "$0" "$@"
+  if [[ -n ${GEARLEVER_DESKTOP_BUS:-} ]]; then exec "$here/keep-behind.sh" "$0" "$@"; fi
+  exec "$here/keep-behind.sh" "$here/private-bus.sh" "$0" "$@"
 fi
 cd -- "$(dirname -- "$0")/.."
 bin="$(realpath "${1:-target/debug}")"
-[[ -x $bin/gearlever-cosmic && -x $bin/gearlever-cosmic-cli ]] || cargo build --bins
+[[ -x $bin/cogbox && -x $bin/cogbox-cli ]] || cargo build --bins
 cargo build -q --release --example fixture_runtime
 out="$PWD/verification/out-gui-$(date +%Y%m%d-%H%M%S)"
 port=$(( 20000 + RANDOM % 20000 ))
@@ -27,7 +27,7 @@ mkdir -p "$H/.config/cosmic"
 cp -r "$HOME"/.config/cosmic/com.system76.CosmicTheme.* "$HOME"/.config/cosmic/com.system76.CosmicTk "$H/.config/cosmic/" 2>/dev/null || true
 export HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_CACHE_HOME="$H/.cache"
 unset HOST_XDG_DATA_HOME
-cli="$bin/gearlever-cosmic-cli"
+cli="$bin/cogbox-cli"
 python3 -m http.server "$port" -d "$out/server" -b 127.0.0.1 >"$out/server.log" 2>&1 &
 server=$!
 pids=()
@@ -158,22 +158,18 @@ ui capture "$out/6-settings.png" >/dev/null
 # The CLI-on-PATH switch: needs --apply, creates the link, and turns it off again.
 ui activate settings.cli-link 2>/dev/null && fail "settings.cli-link must require --apply"
 ui activate settings.cli-link --apply >/dev/null; sleep 0.3; ui wait >/dev/null
-[[ -L $H/.local/bin/gearlever-cosmic-cli ]] && "$H/.local/bin/gearlever-cosmic-cli" --version >/dev/null || fail "settings.cli-link on"
+[[ -L $H/.local/bin/cogbox-cli ]] && "$H/.local/bin/cogbox-cli" --version >/dev/null || fail "settings.cli-link on"
 ui activate settings.cli-link --apply >/dev/null; sleep 0.3; ui wait >/dev/null
-[[ ! -L $H/.local/bin/gearlever-cosmic-cli ]] || fail "settings.cli-link off"
-ok "the Settings switch puts gearlever-cosmic-cli on PATH and takes it off"
+[[ ! -L $H/.local/bin/cogbox-cli ]] || fail "settings.cli-link off"
+ok "the Settings switch puts cogbox-cli on PATH and takes it off"
 ui activate settings.close >/dev/null
 # Narrow layout: a separate capture instance at the minimum width (live
 # resizes depend on the compositor). It exits after saving its render.
-"$bin/gearlever-cosmic" --preview app-narrow --capture "$out/7-narrow.png" >/dev/null
+"$bin/cogbox" --preview app-narrow --capture "$out/7-narrow.png" >/dev/null
 ok "settings and narrow renders saved"
 # Renders from a window that stopped presenting (hidden desktop, screen off)
 # all repeat its first frame; such a run proves the logic, not the layout.
 same=$(sha256sum "$out"/*.png | awk '{print $1}' | sort | uniq -d | wc -l)
-if [[ -n ${GEARLEVER_ON_TEST_DESKTOP:-} ]]; then
-  echo "note: the window ran on a hidden test desktop, so its renders show only its first frame; the checks above are the result (layout needs GEARLEVER_TEST_HERE=1)"
-else
-  [[ $same -eq 0 ]] || fail "$same renders are identical: the window did not redraw (screen off?), so they show nothing; the checks above still passed"
-  ok "every render differs"
-fi
+[[ $same -eq 0 ]] || fail "$same renders are identical: the window did not redraw (screen off, or the window was not on a shown desktop?), so they show nothing; the checks above still passed"
+ok "every render differs"
 echo "PASS ($out)"

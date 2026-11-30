@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `gearlever-cosmic-cli` on PATH: a symbolic link in ~/.local/bin, so people
-//! and agents find the CLI with `command -v gearlever-cosmic-cli` instead of
-//! having to know where the AppImage lives. It points to the Gear Lever
-//! COSMIC AppImage (whose cli hook starts the CLI when it is run through a
+//! `cogbox-cli` on PATH: a symbolic link in ~/.local/bin, so people
+//! and agents find the CLI with `command -v cogbox-cli` instead of
+//! having to know where the AppImage lives. It points to the Cogbox
+//! AppImage (whose cli hook starts the CLI when it is run through a
 //! link of this name) or to the native CLI binary.
 use crate::{ops::Report, paths::Paths};
 use schemars::JsonSchema;
@@ -12,15 +12,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const NAME: &str = "gearlever-cosmic-cli";
+pub const NAME: &str = "cogbox-cli";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Status {
-    /// Where the link lives: ~/.local/bin/gearlever-cosmic-cli.
+    /// Where the link lives: ~/.local/bin/cogbox-cli.
     pub path: PathBuf,
     /// Something exists at that path (a link, even a broken one, or a file).
     pub exists: bool,
-    /// It is a link to Gear Lever COSMIC, so this app may replace or remove it.
+    /// It is a link to Cogbox, so this app may replace or remove it.
     pub ours: bool,
     /// Where the link points.
     pub target: Option<PathBuf>,
@@ -41,15 +41,15 @@ fn dir_on_path(dir: &Path) -> bool {
     })
 }
 
-/// A link target that belongs to this app: the CLI binary or a Gear Lever
-/// COSMIC AppImage (any name a user gave it that still says so).
+/// A link target that belongs to this app: the CLI binary or a Cogbox
+/// AppImage (any name a user gave it that still says so).
 fn is_ours(target: &Path) -> bool {
     let name = target
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
         .to_lowercase();
-    name == NAME || (name.contains("gear") && name.contains("lever") && name.contains("cosmic"))
+    name == NAME || name.contains("cogbox")
 }
 
 pub fn status(paths: &Paths) -> Status {
@@ -71,7 +71,7 @@ pub fn status(paths: &Paths) -> Status {
 
 /// What a new link points to: the AppImage this process runs from, else the
 /// native CLI next to this binary. None inside the Flatpak, whose CLI is
-/// started with `flatpak run --command=gearlever-cosmic-cli`.
+/// started with `flatpak run --command=cogbox-cli`.
 pub fn default_target() -> Option<PathBuf> {
     if crate::host::sandboxed() {
         return None;
@@ -87,7 +87,7 @@ pub fn default_target() -> Option<PathBuf> {
 fn check_free(s: &Status, paths: &Paths) -> Result<(), String> {
     if s.exists && !s.ours {
         return Err(format!(
-            "{} exists and is not a link to Gear Lever COSMIC; nothing was changed",
+            "{} exists and is not a link to Cogbox; nothing was changed",
             paths.short(&s.path)
         ));
     }
@@ -102,7 +102,7 @@ pub fn plan(paths: &Paths, enable: bool, target: Option<&Path>) -> Result<Vec<St
     let mut out = Vec::new();
     if enable {
         let target = target.ok_or(
-            "No CLI to link: in the Flatpak use flatpak run --command=gearlever-cosmic-cli dev.nilltadios.GearLeverCosmic",
+            "No CLI to link: in the Flatpak use flatpak run --command=cogbox-cli dev.nilltadios.Cogbox",
         )?;
         if s.target.as_deref() == Some(target) && s.works {
             out.push(format!(
@@ -198,7 +198,7 @@ mod tests {
     fn creates_replaces_and_removes_only_its_own_link() {
         let dir = tempfile::tempdir().unwrap();
         let paths = crate::paths::fixture(dir.path());
-        let app = dir.path().join("AppImages/gear_lever_cosmic.appimage");
+        let app = dir.path().join("AppImages/cogbox.appimage");
         fs::create_dir_all(app.parent().unwrap()).unwrap();
         fs::write(&app, "x").unwrap();
 
@@ -210,7 +210,7 @@ mod tests {
         assert!(plan(&paths, true, Some(&app)).unwrap()[0].starts_with("Nothing changes"));
 
         // A newer copy elsewhere replaces the link.
-        let other = dir.path().join("GearLever_COSMIC-0.1.3-x86_64.AppImage");
+        let other = dir.path().join("Cogbox-0.1.3-x86_64.AppImage");
         fs::write(&other, "y").unwrap();
         apply(&paths, true, Some(&other), &mut report()).unwrap();
         assert_eq!(status(&paths).target.as_deref(), Some(other.as_path()));
@@ -225,11 +225,9 @@ mod tests {
 
     #[test]
     fn recognises_its_own_targets() {
-        assert!(is_ours(Path::new("/x/gear_lever_cosmic.appimage")));
-        assert!(is_ours(Path::new(
-            "/x/GearLever_COSMIC-0.1.3-x86_64.AppImage"
-        )));
-        assert!(is_ours(Path::new("/usr/bin/gearlever-cosmic-cli")));
+        assert!(is_ours(Path::new("/x/cogbox.appimage")));
+        assert!(is_ours(Path::new("/x/Cogbox-0.1.3-x86_64.AppImage")));
+        assert!(is_ours(Path::new("/usr/bin/cogbox-cli")));
         assert!(!is_ours(Path::new("/x/gearlever.appimage")));
         assert!(!is_ours(Path::new("/usr/bin/python3")));
     }

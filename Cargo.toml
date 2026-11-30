@@ -1,11 +1,11 @@
 [package]
-name = "gearlever-cosmic"
-version = "0.1.11"
+name = "cogbox"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.100"
 license = "GPL-3.0-or-later"
-description = "A native Rust and libcosmic AppImage manager with an agent CLI"
-default-run = "gearlever-cosmic"
+description = "AppImage manager with an agent CLI, built with libcosmic for the COSMIC™ desktop"
+default-run = "cogbox"
 
 [features]
 default = ["gui", "gpu"]
@@ -13,7 +13,7 @@ gui = ["dep:libcosmic", "dep:tokio", "dep:image", "dep:env_logger"]
 gpu = ["gui", "libcosmic/wgpu"]
 
 [dependencies]
-# Same Git source as Warehouse COSMIC; Cargo.lock pins the commit.
+# Same Git source as Stockroom; Cargo.lock pins the commit.
 libcosmic = { git = "https://github.com/pop-os/libcosmic", optional = true, default-features = false, features = ["wayland", "x11", "tokio", "a11y", "dbus-config", "xdg-portal", "single-instance"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -50,12 +50,12 @@ codegen-units = 256
 incremental = true
 
 [[bin]]
-name = "gearlever-cosmic"
+name = "cogbox"
 path = "src/main.rs"
 required-features = ["gui"]
 
 [[bin]]
-name = "gearlever-cosmic-cli"
+name = "cogbox-cli"
 path = "src/cli_main.rs"
 
 # DwarFS images from mkdwarfs 0.14+ (current uruntime/Anylinux AppImages,

@@ -179,7 +179,7 @@ pub fn call(
     allow_system: bool,
 ) -> Result<Value, String> {
     if !is_own_instance(instance) {
-        return Err("Invalid Gear Lever COSMIC window instance".into());
+        return Err("Invalid Cogbox window instance".into());
     }
     let proxy =
         crate::ui_client::desktop_proxy(connection, instance, protocol::PATH, protocol::INTERFACE)
@@ -230,7 +230,7 @@ pub fn selected(
     }
     match available.as_slice() {
         [instance] => Ok(instance.clone()),
-        [] => Err("No Gear Lever COSMIC window is running; use `ui start`".into()),
+        [] => Err("No Cogbox window is running; use `ui start`".into()),
         _ => Err(
             "Several GUI instances are running. Select one with --instance from `ui instances`"
                 .into(),
@@ -419,7 +419,7 @@ fn start(connection: &zbus::Connection, config_dir: Option<PathBuf>) -> Result<V
         .unwrap_or_else(|| {
             PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache")
         })
-        .join("gearlever-cosmic/ui");
+        .join("cogbox/ui");
     std::fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
     let log_path = logs.join(format!(
         "{}.log",
@@ -438,26 +438,26 @@ fn start(connection: &zbus::Connection, config_dir: Option<PathBuf>) -> Result<V
             "--fork",
             "flatpak",
             "run",
-            &format!("--env=GEARLEVER_COSMIC_UI_INSTANCE={instance}"),
+            &format!("--env=COGBOX_UI_INSTANCE={instance}"),
             &format!(
-                "--env=GEARLEVER_COSMIC_UI_ISOLATED={}",
+                "--env=COGBOX_UI_ISOLATED={}",
                 if isolated { "1" } else { "0" }
             ),
         ]);
         if let Some(config) = config_dir {
             command.args([
                 "--command=env",
-                "dev.nilltadios.GearLeverCosmic",
+                "dev.nilltadios.Cogbox",
                 &format!(
                     "XDG_CONFIG_HOME={}",
                     std::fs::canonicalize(config)
                         .map_err(|e| e.to_string())?
                         .display()
                 ),
-                "/app/bin/gearlever-cosmic",
+                "/app/bin/cogbox",
             ]);
         } else {
-            command.arg("dev.nilltadios.GearLeverCosmic");
+            command.arg("dev.nilltadios.Cogbox");
         }
         command
     } else {
@@ -467,15 +467,12 @@ fn start(connection: &zbus::Connection, config_dir: Option<PathBuf>) -> Result<V
             Some(appimage) => appimage,
             None => std::env::current_exe()
                 .map_err(|e| e.to_string())?
-                .with_file_name("gearlever-cosmic"),
+                .with_file_name("cogbox"),
         };
         let mut command = std::process::Command::new(program);
         crate::clear_appimage_env(&mut command);
-        command.env("GEARLEVER_COSMIC_UI_INSTANCE", &instance);
-        command.env(
-            "GEARLEVER_COSMIC_UI_ISOLATED",
-            if isolated { "1" } else { "0" },
-        );
+        command.env("COGBOX_UI_INSTANCE", &instance);
+        command.env("COGBOX_UI_ISOLATED", if isolated { "1" } else { "0" });
         if let Some(config) = config_dir {
             command.env(
                 "XDG_CONFIG_HOME",
@@ -514,10 +511,8 @@ fn primary_instance(connection: &zbus::Connection) -> Result<Option<String>, Str
         "/org/freedesktop/DBus",
         "org.freedesktop.DBus",
     )?;
-    let primary: Result<u32, _> = zbus::block_on(bus.call(
-        "GetConnectionUnixProcessID",
-        &("dev.nilltadios.GearLeverCosmic",),
-    ));
+    let primary: Result<u32, _> =
+        zbus::block_on(bus.call("GetConnectionUnixProcessID", &("dev.nilltadios.Cogbox",)));
     let Ok(primary) = primary else {
         return Ok(None);
     };
@@ -540,12 +535,12 @@ mod tests {
         for other in [
             "org.freedesktop.Notifications",
             "com.system76.CosmicFiles",
-            "dev.nilltadios.WarehouseCosmic.UI.i1",
+            "dev.nilltadios.Stockroom.UI.i1",
             "org.kde.KWin",
             ":1.42",
-            "dev.nilltadios.GearLeverCosmic",
-            "dev.nilltadios.GearLeverCosmic.UI.",
-            "dev.nilltadios.GearLeverCosmic.UI.i1.org.other",
+            "dev.nilltadios.Cogbox",
+            "dev.nilltadios.Cogbox.UI.",
+            "dev.nilltadios.Cogbox.UI.i1.org.other",
         ] {
             assert!(!is_own_instance(other), "{other} must be refused");
         }

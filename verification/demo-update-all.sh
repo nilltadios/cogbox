@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Open a Gear Lever COSMIC window on the current desktop for a person to try
+# Open a Cogbox window on the current desktop for a person to try
 # Update All: a disposable home with sample apps (never the real ones), two
 # updates ready, and a local server that sends files slowly so the download
 # progress is visible. The window stays open until the person closes it; the
@@ -9,7 +9,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 bin="$(realpath "${1:-target/debug}")"
-[[ -x $bin/gearlever-cosmic && -x $bin/gearlever-cosmic-cli ]] || { echo "build first: cargo build --bins" >&2; exit 2; }
+[[ -x $bin/cogbox && -x $bin/cogbox-cli ]] || { echo "build first: cargo build --bins" >&2; exit 2; }
 [[ -x target/release/examples/fixture_runtime && -x target/release/examples/make_fixture ]] \
   || { echo "build first: cargo build --release --example fixture_runtime --example make_fixture" >&2; exit 2; }
 out="$PWD/verification/out-demo-update-all-$(date +%Y%m%d-%H%M%S)"
@@ -20,7 +20,7 @@ mkdir -p "$H/.config/cosmic"
 cp -r "$HOME"/.config/cosmic/com.system76.CosmicTheme.* "$HOME"/.config/cosmic/com.system76.CosmicTk "$H/.config/cosmic/" 2>/dev/null || true
 export HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_CACHE_HOME="$H/.cache"
 unset HOST_XDG_DATA_HOME
-cli="$bin/gearlever-cosmic-cli"
+cli="$bin/cogbox-cli"
 /usr/bin/python3 verification/slow-http-server.py "$port" "$out/server" 0.4 >"$out/server.log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT

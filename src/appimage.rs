@@ -634,7 +634,7 @@ pub struct TempDir(PathBuf);
 impl TempDir {
     pub fn new() -> Result<Self, String> {
         let base = std::env::temp_dir().join(format!(
-            "gearlever-cosmic-{}-{}",
+            "cogbox-{}-{}",
             std::process::id(),
             crate::now_nanos()
         ));

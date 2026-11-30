@@ -68,12 +68,10 @@ pub struct System {
     pub root: PathBuf,
 }
 impl System {
-    /// The host system. GEARLEVER_COSMIC_SYSTEM_ROOT points the check at
+    /// The host system. COGBOX_SYSTEM_ROOT points the check at
     /// another tree (used by verification/check-requirements.sh).
     pub fn host() -> Self {
-        if let Some(root) =
-            std::env::var_os("GEARLEVER_COSMIC_SYSTEM_ROOT").filter(|v| !v.is_empty())
-        {
+        if let Some(root) = std::env::var_os("COGBOX_SYSTEM_ROOT").filter(|v| !v.is_empty()) {
             return Self { root: root.into() };
         }
         Self {

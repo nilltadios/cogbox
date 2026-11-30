@@ -185,9 +185,9 @@ pub fn update_desktop_database(dir: &Path) -> Result<(), String> {
 /// The colour app icon as a file other programs can read (written to the
 /// cache once), for notifications.
 pub fn app_icon() -> Option<PathBuf> {
-    const SVG: &[u8] = include_bytes!("../resources/dev.nilltadios.GearLeverCosmic.svg");
+    const SVG: &[u8] = include_bytes!("../resources/dev.nilltadios.Cogbox.svg");
     let dir = crate::paths::Paths::discover().ok()?.data.join("icons");
-    let path = dir.join("dev.nilltadios.GearLeverCosmic.svg");
+    let path = dir.join("dev.nilltadios.Cogbox.svg");
     if std::fs::read(&path).ok().as_deref() != Some(SVG) {
         std::fs::create_dir_all(&dir).ok()?;
         std::fs::write(&path, SVG).ok()?;
@@ -199,7 +199,7 @@ pub fn app_icon() -> Option<PathBuf> {
 /// clicked. Used by the startup update check only.
 pub fn notify(summary: &str, body: &str, action: &str) -> Result<bool, String> {
     let out = command("notify-send")
-        .args(["--app-name=Gear Lever COSMIC", "--expire-time=600000"])
+        .args(["--app-name=Cogbox", "--expire-time=600000"])
         .args(app_icon().map(|i| format!("--icon={}", i.display())))
         .arg(format!("--action=open={action}"))
         .arg(summary)

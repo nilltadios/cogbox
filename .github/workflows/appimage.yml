@@ -62,7 +62,7 @@ jobs:
       - name: Build release binaries
         run: cargo build --locked --release --bins --examples
       - name: CLI workflow on a disposable home (fixture AppImages, local update server)
-        run: verification/cli-workflow.sh target/release/gearlever-cosmic-cli
+        run: verification/cli-workflow.sh target/release/cogbox-cli
       - name: Build the AppImage (Anylinux / quick-sharun)
         run: packaging/build-appimage.sh target/release dist
       - name: Smoke test the AppImage
@@ -75,7 +75,7 @@ jobs:
           HOME="$(mktemp -d)" "$app" cli run --cmd 'app.list={}' > /dev/null
       - uses: actions/upload-artifact@v7
         with:
-          name: gearlever-cosmic-${{ matrix.arch }}
+          name: cogbox-${{ matrix.arch }}
           path: |
             dist/*.AppImage
             dist/*.zsync
@@ -91,13 +91,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: gearlever-cosmic-*
+          pattern: cogbox-*
           merge-multiple: true
           path: dist
       - name: Both architectures are present
         run: |
           for arch in x86_64 aarch64; do
-            ls dist/GearLever_COSMIC-*-"$arch".AppImage dist/GearLever_COSMIC-*-"$arch".AppImage.zsync dist/GearLever_COSMIC-*-"$arch".AppImage.sha256
+            ls dist/Cogbox-*-"$arch".AppImage dist/Cogbox-*-"$arch".AppImage.zsync dist/Cogbox-*-"$arch".AppImage.sha256
           done
       - name: Publish a release for a new version
         env:
@@ -110,11 +110,11 @@ jobs:
           fi
           notes=$(python3 - "$version" <<'PY'
           import re, sys, xml.etree.ElementTree as ET
-          root = ET.parse("resources/dev.nilltadios.GearLeverCosmic.metainfo.xml").getroot()
+          root = ET.parse("resources/dev.nilltadios.Cogbox.metainfo.xml").getroot()
           for r in root.iter("release"):
               if r.get("version") == sys.argv[1]:
                   print(" ".join(p.text or "" for p in r.iter("p")))
           PY
           )
           gh release create "v$version" dist/*.AppImage dist/*.zsync dist/*.sha256 \
-            --title "Gear Lever COSMIC $version" --notes "${notes:-Release $version}"
+            --title "Cogbox $version" --notes "${notes:-Release $version}"

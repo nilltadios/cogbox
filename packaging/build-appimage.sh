@@ -5,8 +5,8 @@
 # result runs on any Linux distribution, independent of the build system.
 #
 # Usage: packaging/build-appimage.sh [BIN_DIR] [OUT_DIR]
-#   BIN_DIR  folder with release gearlever-cosmic and gearlever-cosmic-cli (default target/release)
-#   OUT_DIR  output folder (default dist): GearLever_COSMIC-VERSION-ARCH.AppImage, .zsync, .sha256
+#   BIN_DIR  folder with release cogbox and cogbox-cli (default target/release)
+#   OUT_DIR  output folder (default dist): Cogbox-VERSION-ARCH.AppImage, .zsync, .sha256
 # ARCH is this machine's (uname -m): x86_64 or aarch64. Build each on its own
 # architecture; the binaries in BIN_DIR must match it.
 # quick-sharun is pinned to a commit and checked by SHA-256; it pins and
@@ -57,7 +57,7 @@ if ((${#missing[@]})); then
   echo "  or build in a container: packaging/container-build.sh" >&2
   exit 1
 fi
-for b in gearlever-cosmic gearlever-cosmic-cli; do
+for b in cogbox cogbox-cli; do
   [[ -x $bin/$b ]] || { echo "$bin/$b is missing: run cargo build --locked --release --bins first" >&2; exit 1; }
 done
 # The AppImage is for this machine's architecture, and both binaries must
@@ -68,7 +68,7 @@ case $arch in
   aarch64) RT_SHA=601aeaa0047c3103bffab41081c5acd25b2f449a74ea47cbafe95cc31b577716 ;;
   *) echo "Unsupported architecture $arch: AppImages are built for x86_64 and aarch64" >&2; exit 1 ;;
 esac
-for b in gearlever-cosmic gearlever-cosmic-cli; do
+for b in cogbox cogbox-cli; do
   bin_arch=$(od -An -tx1 -j18 -N2 "$bin/$b" | tr -d ' \n')
   case $arch:$bin_arch in
     x86_64:3e00|aarch64:b700) ;;
@@ -80,8 +80,8 @@ done
 # (Debian and Arch layouts). Elsewhere (/usr/lib64 on Fedora and openSUSE)
 # use the folder the built binary really loads libc from.
 if [[ -z ${LIB_DIR:-} ]]; then
-  libc=$(ldd "$bin/gearlever-cosmic" | awk '$1 ~ /^libc\.so/ {print $3; exit}')
-  [[ -n $libc && -e $libc ]] || { echo "Cannot find the libc $bin/gearlever-cosmic uses; set LIB_DIR" >&2; exit 1; }
+  libc=$(ldd "$bin/cogbox" | awk '$1 ~ /^libc\.so/ {print $3; exit}')
+  [[ -n $libc && -e $libc ]] || { echo "Cannot find the libc $bin/cogbox uses; set LIB_DIR" >&2; exit 1; }
   LIB_DIR=$(dirname -- "$(realpath -- "$libc")")
   # /lib64 is a link to /usr/lib64 on merged-/usr systems; keep the /usr path.
   [[ -d /usr$LIB_DIR && $LIB_DIR != /usr/* ]] && LIB_DIR=/usr$LIB_DIR
@@ -92,7 +92,7 @@ echo "Libraries from $LIB_DIR"
 # The [package] version, read without Python's tomllib (3.11+).
 version=$(awk -F'"' '/^\[/{p=($0=="[package]")} p && /^version *=/{print $2; exit}' Cargo.toml)
 [[ -n $version ]] || { echo "Cannot read the version from Cargo.toml" >&2; exit 1; }
-app=dev.nilltadios.GearLeverCosmic
+app=dev.nilltadios.Cogbox
 cache="$PWD/packaging/cache"
 mkdir -p "$cache" "$out"
 qs="$cache/quick-sharun-$QS_COMMIT.sh"
@@ -116,19 +116,19 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 sed "s/^X-AppImage-Version=.*/X-AppImage-Version=$version/" resources/$app.desktop > "$work/$app.desktop"
-repo="${GITHUB_REPOSITORY:-nilltadios/gearlever-cosmic}"
+repo="${GITHUB_REPOSITORY:-nilltadios/cogbox}"
 export APPDIR="$work/AppDir"
 export DESKTOP="$work/$app.desktop"
 export ICON="$PWD/resources/$app.svg"
 export OUTPATH="$out"
-export OUTNAME="GearLever_COSMIC-$version-$arch.AppImage"
-export UPINFO="${UPINFO:-gh-releases-zsync|${repo%%/*}|${repo#*/}|latest|GearLever_COSMIC-*-$arch.AppImage.zsync}"
-export MAIN_BIN=gearlever-cosmic
+export OUTNAME="Cogbox-$version-$arch.AppImage"
+export UPINFO="${UPINFO:-gh-releases-zsync|${repo%%/*}|${repo#*/}|latest|Cogbox-*-$arch.AppImage.zsync}"
+export MAIN_BIN=cogbox
 export APPIMAGE_ARCH="$arch"
 # A 128 KiB SquashFS copy of the desktop entry and icon in front of the
 # DwarFS image, so SquashFS-only tools (thumbnailers, other AppImage
 # managers) can show this AppImage. uruntime 0.8.3 skips it when starting;
-# Gear Lever COSMIC reads past it since 0.1.6 (elf::Elf::filesystem).
+# Cogbox reads past it since 0.1.6 (elf::Elf::filesystem).
 export SQUASHFS_METADATA_SIDECAR=1
 # appimagetool writes X-AppImage-Version from VERSION ("UNKNOWN" if unset).
 export VERSION="$version"
@@ -158,7 +158,7 @@ export DEPLOY_COMMON_LIBS=1
 export DEPLOY_DATADIR=0
 # If quick-sharun starts the app for any check, it must never act on the
 # builder's real files: isolated mode and a throwaway home.
-export GEARLEVER_COSMIC_UI_ISOLATED=1
+export COGBOX_UI_ISOLATED=1
 qs_home="$work/home"; mkdir -p "$qs_home"
 export TMPDIR="$work"
 cp "$rt_cache" "$work/uruntime" && chmod +x "$work/uruntime"
@@ -174,17 +174,17 @@ export RUNTIME="$work/uruntime"
 # every system font (670 MB here). The app reads the host's fonts, so an
 # existing (empty) folder tells quick-sharun to skip the copy.
 mkdir -p "$APPDIR/share/fonts"
-( cd "$work" && HOME="$qs_home" XDG_CONFIG_HOME="$qs_home/.config" XDG_DATA_HOME="$qs_home/.local/share" "$qs" "$bin/gearlever-cosmic" "$bin/gearlever-cosmic-cli" )
+( cd "$work" && HOME="$qs_home" XDG_CONFIG_HOME="$qs_home/.config" XDG_DATA_HOME="$qs_home/.local/share" "$qs" "$bin/cogbox" "$bin/cogbox-cli" )
 # quick-sharun rewrites /usr/lib and /usr/share strings in the binaries to
 # point into the AppImage. This app must see the host's folders (library
 # check) and read /usr/share/... inside other AppImages, so the unmodified
 # binaries go back; bundled libraries are still found through sharun.
-for b in gearlever-cosmic gearlever-cosmic-cli; do
+for b in cogbox cogbox-cli; do
   install -m755 "$bin/$b" "$APPDIR/shared/bin/$b"
 done
 rm -f "$APPDIR/bin/01-path-mapping-hardcoded.hook"
 rmdir "$APPDIR/share/fonts" 2>/dev/null || true
-if grep -aq "/tmp/[A-Za-z0-9]\{6,\}/lib\b" "$APPDIR/shared/bin/gearlever-cosmic-cli"; then
+if grep -aq "/tmp/[A-Za-z0-9]\{6,\}/lib\b" "$APPDIR/shared/bin/cogbox-cli"; then
   echo "A patched binary is still in the AppDir" >&2; exit 1
 fi
 # winit dlopens these client libraries at runtime; libxkbcommon-x11 must match
@@ -199,12 +199,12 @@ for pattern in \
   fi
 done
 # App data: the private fallback icon theme, AppStream data, docs.
-mkdir -p "$APPDIR/share/icons" "$APPDIR/share/metainfo" "$APPDIR/share/gearlever-cosmic"
-cp -r resources/icons/GearLeverCosmic "$APPDIR/share/icons/"
+mkdir -p "$APPDIR/share/icons" "$APPDIR/share/metainfo" "$APPDIR/share/cogbox"
+cp -r resources/icons/Cogbox "$APPDIR/share/icons/"
 install -Dm644 resources/$app.png "$APPDIR/share/icons/hicolor/512x512/apps/$app.png"
 install -Dm644 resources/$app.metainfo.xml "$APPDIR/share/metainfo/$app.metainfo.xml"
-cp -r docs llms.txt LICENSE NOTICE "$APPDIR/share/gearlever-cosmic/"
-install -Dm755 packaging/cli.hook "$APPDIR/bin/50-gearlever-cli.hook"
+cp -r docs llms.txt LICENSE NOTICE "$APPDIR/share/cogbox/"
+install -Dm755 packaging/cli.hook "$APPDIR/bin/50-cogbox-cli.hook"
 install -Dm755 packaging/vulkan-icd.hook "$APPDIR/bin/60-vulkan-icd.hook"
 rm -f "$out/$OUTNAME" "$out/$OUTNAME.zsync"
 ( cd "$work" && HOME="$qs_home" XDG_CONFIG_HOME="$qs_home/.config" XDG_DATA_HOME="$qs_home/.local/share" "$qs" --make-appimage )

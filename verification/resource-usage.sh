@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare resource use of Gear Lever COSMIC (the AppImage) and Gear Lever
+# Compare resource use of Cogbox (the AppImage) and Gear Lever
 # (Flatpak it.mijorus.gearlever) on the same disposable home folder.
 # For each app and run: start time (launch -> window listed by the
 # compositor), memory of the whole process tree after 5 s (RSS and PSS from
@@ -10,7 +10,7 @@
 # Output: verification/out-resources-*/results.json and a table on stdout.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-appimage="$(realpath "${1:-$(ls dist/GearLever_COSMIC-*-"$(uname -m)".AppImage | sort -V | tail -n1)}")"
+appimage="$(realpath "${1:-$(ls dist/Cogbox-*-"$(uname -m)".AppImage | sort -V | tail -n1)}")"
 runs="${2:-3}"
 L="${LCU:-$HOME/.claude/plugins/cache/linux-computer-use/linux-computer-use/8f2aaf9869d5/lcu}"
 out="$PWD/verification/out-resources-$(date +%Y%m%d-%H%M%S)"
@@ -63,9 +63,9 @@ for app in cosmic gearlever; do
   for run in $(seq 1 "$runs"); do
     start=$(python3 -c 'import time; print(time.time())')
     if [[ $app == cosmic ]]; then
-      inst="dev.nilltadios.GearLeverCosmic.UI.resources$run$$"
-      setsid env HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" GEARLEVER_COSMIC_UI_ISOLATED=1 GEARLEVER_COSMIC_UI_INSTANCE="$inst" "$appimage" >"$out/$app-$run.log" 2>&1 &
-      class=dev.nilltadios.GearLeverCosmic
+      inst="dev.nilltadios.Cogbox.UI.resources$run$$"
+      setsid env HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" COGBOX_UI_ISOLATED=1 COGBOX_UI_INSTANCE="$inst" "$appimage" >"$out/$app-$run.log" 2>&1 &
+      class=dev.nilltadios.Cogbox
     else
       setsid flatpak run "${GLENV[@]}" it.mijorus.gearlever >"$out/$app-$run.log" 2>&1 &
       class=it.mijorus.gearlever
@@ -103,7 +103,7 @@ for app in ("cosmic", "gearlever"):
 summary["disk"] = {"gearlever_app": sys.argv[2], "gearlever_runtime_org.gnome.Platform": sys.argv[3], "cosmic_appimage": sys.argv[4]}
 json.dump({"runs": rows, "median": summary}, open(f"{sys.argv[5]}/results.json", "w"), indent=2)
 c, g = summary["cosmic"], summary["gearlever"]
-print(f"\n{'median of runs':28} {'Gear Lever COSMIC':>18} {'Gear Lever':>12}")
+print(f"\n{'median of runs':28} {'Cogbox':>18} {'Gear Lever':>12}")
 for k, label in [("window_s", "start to window (s)"), ("pss_mb", "memory PSS (MB)"), ("rss_mb", "memory RSS (MB)"), ("idle_cpu_pct", "idle CPU (% of a core)"), ("processes", "processes")]:
     print(f"{label:28} {c[k]:>18} {g[k]:>12}")
 print(f"{'size on disk':28} {sys.argv[4]:>18} {sys.argv[2]:>12} (+ GNOME runtime {sys.argv[3]})")
@@ -137,7 +137,7 @@ for app, cmd in cmds.items():
         listed = len(json.loads(data)["installed"])
     res[app] = {"median_s": round(statistics.median(times), 2), "peak_rss_mb": round(statistics.median(peaks)), "apps_listed": listed}
 json.dump(res, open(f"{out}/cli.json", "w"), indent=2)
-print(f"\n{'CLI --list-installed --json':30} {'Gear Lever COSMIC':>18} {'Gear Lever':>12}")
+print(f"\n{'CLI --list-installed --json':30} {'Cogbox':>18} {'Gear Lever':>12}")
 print(f"{'time (s)':30} {res['cosmic']['median_s']:>18} {res['gearlever']['median_s']:>12}")
 print(f"{'peak RSS, largest process (MB)':30} {res['cosmic']['peak_rss_mb']:>18} {res['gearlever']['peak_rss_mb']:>12}")
 print(f"{'apps listed':30} {res['cosmic']['apps_listed']:>18} {res['gearlever']['apps_listed']:>12}")

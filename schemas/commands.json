@@ -885,7 +885,7 @@
     },
     {
       "command": "cli.link",
-      "description": "Put the CLI on PATH as ~/.local/bin/gearlever-cosmic-cli (a link to this AppImage or the native CLI), or remove that link. A file of that name that is not a link to Gear Lever COSMIC is never replaced. settings.get shows the link as cli_link. Gear Lever COSMIC creates it when it adds itself to the app menu.",
+      "description": "Put the CLI on PATH as ~/.local/bin/cogbox-cli (a link to this AppImage or the native CLI), or remove that link. A file of that name that is not a link to Cogbox is never replaced. settings.get shows the link as cli_link. Cogbox creates it when it adds itself to the app menu.",
       "dry_run_by_default": true,
       "example": {
         "enabled": true
@@ -896,7 +896,7 @@
         "additionalProperties": false,
         "properties": {
           "enabled": {
-            "description": "true: link ~/.local/bin/gearlever-cosmic-cli to this AppImage (or the\nnative CLI). false: move the link to the Trash.",
+            "description": "true: link ~/.local/bin/cogbox-cli to this AppImage (or the\nnative CLI). false: move the link to the Trash.",
             "type": "boolean"
           }
         },
@@ -981,5 +981,5 @@
       }
     }
   ],
-  "schema": "gearlever-cosmic-commands/1"
+  "schema": "cogbox-commands/1"
 }

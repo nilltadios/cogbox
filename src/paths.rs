@@ -35,10 +35,10 @@ impl Paths {
             .unwrap_or_else(|| home.join(".local/share"));
         let data = env_dir("XDG_DATA_HOME")
             .unwrap_or_else(|| home.join(".local/share"))
-            .join("gearlever-cosmic");
+            .join("cogbox");
         let config = env_dir("XDG_CONFIG_HOME")
             .unwrap_or_else(|| home.join(".config"))
-            .join("gearlever-cosmic");
+            .join("cogbox");
         Ok(Self {
             home,
             share,
@@ -94,8 +94,8 @@ pub fn fixture(root: &Path) -> Paths {
     Paths {
         home: root.to_path_buf(),
         share: root.join(".local/share"),
-        data: root.join(".local/share/gearlever-cosmic"),
-        config: root.join(".config/gearlever-cosmic"),
+        data: root.join(".local/share/cogbox"),
+        config: root.join(".config/cogbox"),
     }
 }
 

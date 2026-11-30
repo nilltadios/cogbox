@@ -25,8 +25,8 @@ use std::{
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ManagedBy {
-    /// Integrated by Gear Lever COSMIC.
-    GearLeverCosmic,
+    /// Integrated by Cogbox.
+    Cogbox,
     /// Integrated by Gear Lever (X-AppImage-Name, TryExec).
     GearLever,
     /// A menu entry made by the app itself or another tool.
@@ -143,7 +143,13 @@ impl Inventory {
     }
 }
 
-pub const OWN_KEY: &str = "X-GearLeverCosmic";
+pub const OWN_KEY: &str = "X-Cogbox";
+/// Legacy desktop-entry marker written before the rename to Cogbox.
+pub const LEGACY_OWN_KEY: &str = "X-GearLeverCosmic";
+
+fn has_own_key(desktop: &DesktopFile) -> bool {
+    desktop.main(OWN_KEY).is_some() || desktop.main(LEGACY_OWN_KEY).is_some()
+}
 
 struct Entry {
     file: PathBuf,
@@ -220,7 +226,7 @@ pub fn load(paths: &Paths, settings: &Settings) -> Inventory {
         // Prefer an entry this app or Gear Lever wrote, then one with TryExec.
         entries.sort_by_key(|e| {
             (
-                e.desktop.main(OWN_KEY).is_none(),
+                !has_own_key(&e.desktop),
                 e.desktop.main("X-AppImage-Name").is_none(),
                 !e.try_exec,
             )
@@ -309,8 +315,8 @@ fn build(
                 && !v.contains("/metadata-cache/")
                 && v != "applications-other"
         });
-    let managed_by = if e.desktop.main(OWN_KEY).is_some() {
-        ManagedBy::GearLeverCosmic
+    let managed_by = if has_own_key(&e.desktop) {
+        ManagedBy::Cogbox
     } else if original_name.is_some() && e.try_exec {
         ManagedBy::GearLever
     } else {

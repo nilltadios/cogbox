@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! GUI-owned desktop IPC. The connection dies when the window process exits.
 use crate::app::Message;
+use cogbox::ui_protocol::{self, Envelope};
 use cosmic::iced::{self, futures::SinkExt};
-use gearlever_cosmic::ui_protocol::{self, Envelope};
 use serde_json::Value;
 use std::{
     sync::{Arc, Mutex},
@@ -27,7 +27,7 @@ impl Pending {
 struct Bridge {
     requests: mpsc::Sender<Pending>,
 }
-#[zbus::interface(name = "dev.nilltadios.GearLeverCosmic.UI")]
+#[zbus::interface(name = "dev.nilltadios.Cogbox.UI")]
 impl Bridge {
     async fn execute(&self, input: &str) -> String {
         let envelope = match serde_json::from_str::<Envelope>(input) {

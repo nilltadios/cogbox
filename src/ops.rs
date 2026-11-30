@@ -69,7 +69,7 @@ pub enum Operation {
     SyncMenu(Vec<App>),
     ImportGearLever(Vec<(App, Option<Source>, Option<String>)>),
     Settings(Box<Settings>),
-    /// Create (Some target) or remove (None) ~/.local/bin/gearlever-cosmic-cli.
+    /// Create (Some target) or remove (None) ~/.local/bin/cogbox-cli.
     CliLink(Option<PathBuf>),
 }
 
@@ -166,8 +166,8 @@ impl Operation {
             Self::SyncMenu(apps) => format!("Refresh {} menu entries", apps.len()),
             Self::ImportGearLever(list) => format!("Import {} Gear Lever settings", list.len()),
             Self::Settings(_) => "Change settings".into(),
-            Self::CliLink(Some(_)) => "Put gearlever-cosmic-cli on PATH".into(),
-            Self::CliLink(None) => "Remove gearlever-cosmic-cli from PATH".into(),
+            Self::CliLink(Some(_)) => "Put cogbox-cli on PATH".into(),
+            Self::CliLink(None) => "Remove cogbox-cli from PATH".into(),
         }
     }
     /// Human-readable effects, with exact paths, for dry-run plans and dialogs.
@@ -799,8 +799,7 @@ pub fn execute(
     while lock.try_lock().is_err() {
         if std::time::Instant::now() >= deadline {
             return Err(
-                "Another Gear Lever COSMIC operation is running; try again when it finishes"
-                    .to_string(),
+                "Another Cogbox operation is running; try again when it finishes".to_string(),
             );
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
@@ -987,7 +986,7 @@ fn run(
                 if let Some(note) = flatpak_note(paths, &meta) {
                     report.notes.push(note);
                 }
-                // Gear Lever COSMIC adding itself: also put its CLI on PATH,
+                // Cogbox adding itself: also put its CLI on PATH,
                 // unless that name is already in use.
                 if is_self(&meta)
                     && !crate::cli_link::status(paths).exists
@@ -1294,9 +1293,9 @@ fn run(
 
 /// "X is also installed as the Flatpak Y …" when the AppImage duplicates an
 /// installed Flatpak, for integrate plans, reports and the Add page.
-/// The AppImage is Gear Lever COSMIC itself.
+/// The AppImage is Cogbox itself.
 fn is_self(meta: &Metadata) -> bool {
-    meta.name.as_deref() == Some("Gear Lever COSMIC")
+    meta.name.as_deref() == Some("Cogbox")
 }
 
 pub fn flatpak_note(paths: &Paths, meta: &Metadata) -> Option<String> {
@@ -1345,14 +1344,14 @@ fn autostart(paths: &Paths, enable: bool, report: &mut Report) -> Result<(), Str
     } else {
         let cli = std::env::current_exe()
             .map_err(|e| e.to_string())?
-            .with_file_name("gearlever-cosmic-cli");
+            .with_file_name("cogbox-cli");
         format!(
             "{} fetch-updates",
             crate::desktop::quote_arg(&cli.to_string_lossy())
         )
     };
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=Gear Lever COSMIC update check\nComment=Checks AppImages for updates and sends a notification; installs nothing\nExec={exec}\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
+        "[Desktop Entry]\nType=Application\nName=Cogbox update check\nComment=Checks AppImages for updates and sends a notification; installs nothing\nExec={exec}\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
     );
     write_atomic(&file, text.as_bytes(), 0o644)?;
     report.changed.push(file);
@@ -1435,10 +1434,7 @@ mod tests {
         let inv = crate::library::load(&paths, &settings);
         assert_eq!(inv.apps.len(), 1);
         assert_eq!(inv.apps[0].version.as_deref(), Some("1.0"));
-        assert_eq!(
-            inv.apps[0].managed_by,
-            crate::library::ManagedBy::GearLeverCosmic
-        );
+        assert_eq!(inv.apps[0].managed_by, crate::library::ManagedBy::Cogbox);
         assert!(report.log.is_file());
     }
 
@@ -1736,7 +1732,7 @@ mod tests {
         // Simulate an entry written when nothing could be read.
         let entry = paths.applications().join("demo_app.desktop");
         let target = dir.path().join("AppImages/demo_app.appimage");
-        fs::write(&entry, format!("[Desktop Entry]\nType=Application\nName=demo_app\nTryExec={0}\nExec=env DESKTOPINTEGRATION=1 {0}\nX-GearLeverCosmic=true\n", target.display())).unwrap();
+        fs::write(&entry, format!("[Desktop Entry]\nType=Application\nName=demo_app\nTryExec={0}\nExec=env DESKTOPINTEGRATION=1 {0}\nX-Cogbox=true\n", target.display())).unwrap();
         let mut store = Store::load(&paths).unwrap();
         store.entry(&target).default_arguments = Some(vec![]);
         store.save(&paths).unwrap();

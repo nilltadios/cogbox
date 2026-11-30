@@ -4,8 +4,8 @@
 //! needs --apply (changes files, or starts another program).
 use super::*;
 use crate::ui_bridge::{Node, Pending as UiPending, Tree};
+use cogbox::ui_protocol::{self as protocol, Request};
 use cosmic::Application;
-use gearlever_cosmic::ui_protocol::{self as protocol, Request};
 use serde_json::{Value, json};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,8 +164,8 @@ impl App {
             }
             return list;
         }
-        list.push(c("header.logo", "About Gear Lever COSMIC", Message::About));
-        list.push(c("header.about", "About Gear Lever COSMIC", Message::About));
+        list.push(c("header.logo", "About Cogbox", Message::About));
+        list.push(c("header.about", "About Cogbox", Message::About));
         list.push(c("header.settings", "Settings", Message::Settings));
         list.push(c(
             "header.open",
@@ -198,7 +198,7 @@ impl App {
                     Message::OpenReport(l.clone()),
                 ));
             }
-            if !self.busy() && !gearlever_cosmic::host::sandboxed() {
+            if !self.busy() && !cogbox::host::sandboxed() {
                 for id in &o.replaced {
                     if let Some(a) = self.app(id)
                         && self.running.get(id).is_some_and(|r| r.old_version)
@@ -461,19 +461,14 @@ impl App {
             format!("Launch {}", a.name),
             Message::Launch(id.clone()),
         ));
-        if self.running.get(&id).is_some_and(|r| r.old_version)
-            && !gearlever_cosmic::host::sandboxed()
-        {
+        if self.running.get(&id).is_some_and(|r| r.old_version) && !cogbox::host::sandboxed() {
             list.push(c(
                 "app.relaunch",
                 format!("Relaunch {} with the new version (asks first)", a.name),
                 Message::AskRelaunch(id.clone()),
             ));
         }
-        if self.running.contains_key(&id)
-            && !gearlever_cosmic::host::sandboxed()
-            && !self.is_self(a)
-        {
+        if self.running.contains_key(&id) && !cogbox::host::sandboxed() && !self.is_self(a) {
             list.push(c(
                 "app.quit",
                 format!("Quit {} (asks first)", a.name),
@@ -610,13 +605,13 @@ impl App {
                 Message::Setting(f(!on)),
             ));
         }
-        let link = gearlever_cosmic::cli_link::status(&self.paths);
+        let link = cogbox::cli_link::status(&self.paths);
         if !link.exists || link.ours {
             let on = link.ours && link.works;
             list.push(g(
                 "settings.cli-link",
                 format!(
-                    "Put gearlever-cosmic-cli on PATH (~/.local/bin): turn {}",
+                    "Put cogbox-cli on PATH (~/.local/bin): turn {}",
                     if on { "off" } else { "on" }
                 ),
                 Message::CliLink(!on),
@@ -1005,12 +1000,12 @@ mod icon_tests {
         let listed: std::collections::BTreeSet<String> =
             UI_ICONS.iter().map(|s| s.to_string()).collect();
         assert_eq!(used, listed, "update UI_ICONS");
-        let theme = root.join("resources/icons/GearLeverCosmic/scalable");
+        let theme = root.join("resources/icons/Cogbox/scalable");
         let files: Vec<String> = walk(&theme);
         for name in UI_ICONS {
             assert!(
                 files.iter().any(|f| f == &format!("{name}.svg")),
-                "{name} is not in resources/icons/GearLeverCosmic"
+                "{name} is not in resources/icons/Cogbox"
             );
         }
     }

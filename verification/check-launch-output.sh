@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # A launched app must be able to keep writing to stdout/stderr after the
 # launcher has returned. Regression check for apps (ZCode, other Electron apps)
-# that hung when started from Gear Lever COSMIC: their output went to pipes that
+# that hung when started from Cogbox: their output went to pipes that
 # closed once `gio launch` exited, so writes failed with EPIPE or SIGPIPE.
 #
 # Runs on a disposable home (verification/out-launch-*); never touches real apps.
-# Usage: verification/check-launch-output.sh [path/to/gearlever-cosmic-cli]
+# Usage: verification/check-launch-output.sh [path/to/cogbox-cli]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cli="${1:-target/debug/gearlever-cosmic-cli}"
-[[ -x "$cli" ]] || cargo build -q --locked --bin gearlever-cosmic-cli
+cli="${1:-target/debug/cogbox-cli}"
+[[ -x "$cli" ]] || cargo build -q --locked --bin cogbox-cli
 out="$PWD/verification/out-launch-$(date +%Y%m%d-%H%M%S)"
 home="$out/home"
 mkdir -p "$home/AppImages" "$home/.local/share/applications" "$home/.config"
@@ -44,11 +44,11 @@ X-AppImage-Name=Probe
 EOF
 
 export HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share"
-export GEARLEVER_COSMIC_UI_ISOLATED=1
+export COGBOX_UI_ISOLATED=1
 "$cli" run --cmd 'app.launch={"app":"Probe"}' --apply > "$out/launch.json"
 
 for _ in $(seq 50); do [[ -f "$home/AppImages/probe.finished" ]] && break; sleep 0.1; done
-log="$XDG_DATA_HOME/gearlever-cosmic/launch-logs/probe.log"
+log="$XDG_DATA_HOME/cogbox/launch-logs/probe.log"
 fail() { echo "FAIL: $*" >&2; cat "$out/launch.json" >&2; exit 1; }
 [[ -f "$home/AppImages/probe.finished" ]] || fail "the app died writing its output (no probe.finished)"
 [[ -f "$log" ]] || fail "no launch log at $log"

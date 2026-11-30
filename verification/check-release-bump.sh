@@ -12,7 +12,7 @@ cd -- "$(dirname -- "$0")/.."
 ref="${1:-HEAD}"
 version=$(git show "$ref:Cargo.toml" | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
 git fetch -q --tags origin 2>/dev/null || echo "warning: could not fetch tags; using local tags" >&2
-if ! git show "$ref:resources/dev.nilltadios.GearLeverCosmic.metainfo.xml" | grep -q "<release version=\"$version\""; then
+if ! git show "$ref:resources/dev.nilltadios.Cogbox.metainfo.xml" | grep -q "<release version=\"$version\""; then
   echo "FAIL: metainfo has no <release version=\"$version\">" >&2; exit 1
 fi
 if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then

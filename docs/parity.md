@@ -2,7 +2,7 @@
 
 Compared with Gear Lever 4.6.2 (it.mijorus.gearlever, commit a2917f2).
 
-| Gear Lever | Gear Lever COSMIC |
+| Gear Lever | Cogbox |
 |---|---|
 | Integrate with one click, drag and drop, open with | Same (Add page, drop anywhere in the window, file arguments, D-Bus activation of the running window) |
 | Move or copy into a custom folder | Same setting and naming (`name.appimage`, `name_VERSION`, `name_N`); a file outside the folder is moved or copied per the setting |
@@ -31,7 +31,7 @@ Not implemented: Gear Lever's welcome screen (the empty Apps page explains how t
 
 `verification/ab-gearlever.sh` reproduces these against Gear Lever 4.6.2 on a disposable home folder (Gear Lever's HOME and XDG folders are redirected there too):
 
-| Situation | Gear Lever | Gear Lever COSMIC |
+| Situation | Gear Lever | Cogbox |
 |---|---|---|
 | An integrated AppImage is replaced by version 1.1 (as self-updating apps do) | Lists 1.0 (issue #497) | Lists 1.1 |
 | An app without any update source | "No updates available" | "No update source" (nothing was checked) |

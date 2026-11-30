@@ -343,7 +343,7 @@ fn agent() -> ureq::Agent {
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
             .http_status_as_error(false)
-            .user_agent(concat!("gearlever-cosmic/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("cogbox/", env!("CARGO_PKG_VERSION")))
             .build(),
     )
 }
@@ -1411,7 +1411,7 @@ pub fn download(
                 ureq::Agent::config_builder()
                     .timeout_connect(Some(Duration::from_secs(20)))
                     .http_status_as_error(false)
-                    .user_agent(concat!("gearlever-cosmic/", env!("CARGO_PKG_VERSION")))
+                    .user_agent(concat!("cogbox/", env!("CARGO_PKG_VERSION")))
                     .build(),
             )
             .get(&d.url)

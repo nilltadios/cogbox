@@ -11,16 +11,16 @@ cargo build -q --release --example fixture_runtime
 out="$PWD/verification/out-nomenurewrite-$(date +%Y%m%d-%H%M%S)"
 cargo run -q --release --example make_fixture -- target/release/examples/fixture_runtime "$out" 1 >/dev/null
 H="$out/home"; export HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share"
-unset GEARLEVER_COSMIC_UI_ISOLATED
-cli="$bin/gearlever-cosmic-cli"
+unset COGBOX_UI_ISOLATED
+cli="$bin/cogbox-cli"
 for f in Demo_Editor-1.0-x86_64.AppImage Old_Tool-0.9.AppImage; do "$cli" run --apply --cmd "app.integrate={\"file\":\"$H/Downloads/$f\"}" >/dev/null; done
 A="$H/.local/share/applications"
 grep -q '^X-AppImage-Version=' "$A/demo_editor.desktop" && { echo "FAIL: a new menu entry carries a version"; exit 1; }
 # Old Tool: a Gear Lever entry with an old version. Demo Editor: ours, with a stale one.
-sed -i -e '/^X-GearLeverCosmic=/d' -e '/^X-AppImage-Name=/a X-AppImage-Version=0.1' "$A/old_tool.desktop"
-sed -i '/^X-GearLeverCosmic=/a X-AppImage-Version=0.5' "$A/demo_editor.desktop"
+sed -i -e '/^X-Cogbox=/d' -e '/^X-AppImage-Name=/a X-AppImage-Version=0.1' "$A/old_tool.desktop"
+sed -i '/^X-Cogbox=/a X-AppImage-Version=0.5' "$A/demo_editor.desktop"
 sha_old=$(sha256sum < "$A/old_tool.desktop"); sha_own=$(sha256sum < "$A/demo_editor.desktop")
-"$bin/gearlever-cosmic" >"$out/gui.log" 2>&1 &
+"$bin/cogbox" >"$out/gui.log" 2>&1 &
 gui=$!
 trap 'kill $gui 2>/dev/null || true' EXIT
 # Wait until the window has loaded its inventory, then give it time to act.

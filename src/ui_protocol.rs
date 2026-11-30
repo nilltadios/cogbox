@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-pub const PREFIX: &str = "dev.nilltadios.GearLeverCosmic.UI.";
-pub const PATH: &str = "/dev/nilltadios/GearLeverCosmic/UI";
-pub const INTERFACE: &str = "dev.nilltadios.GearLeverCosmic.UI";
+pub const PREFIX: &str = "dev.nilltadios.Cogbox.UI.";
+pub const PATH: &str = "/dev/nilltadios/Cogbox/UI";
+pub const INTERFACE: &str = "dev.nilltadios.Cogbox.UI";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -64,8 +64,8 @@ pub enum Request {
     Close,
 }
 pub fn success(data: Value) -> Value {
-    json!({"schema":"gearlever-cosmic-ui/1", "ok":true, "data":data, "error":null})
+    json!({"schema":"cogbox-ui/1", "ok":true, "data":data, "error":null})
 }
 pub fn error(message: impl ToString) -> Value {
-    json!({"schema":"gearlever-cosmic-ui/1", "ok":false, "data":null, "error":message.to_string()})
+    json!({"schema":"cogbox-ui/1", "ok":false, "data":null, "error":message.to_string()})
 }

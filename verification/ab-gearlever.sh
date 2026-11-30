@@ -10,7 +10,7 @@
 # Expected: "PASS" lines for each documented difference, exit 0.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-cli="$(realpath "${1:-target/release/gearlever-cosmic-cli}")"
+cli="$(realpath "${1:-target/release/cogbox-cli}")"
 gl=(flatpak run it.mijorus.gearlever)
 flatpak info it.mijorus.gearlever >/dev/null || { echo "Gear Lever is not installed"; exit 1; }
 out="$PWD/verification/out-ab-$(date +%Y%m%d-%H%M%S)"
@@ -19,7 +19,7 @@ exec > >(tee "$out/ab.log") 2>&1
 ok() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; exit 1; }
 echo "Gear Lever $(flatpak info it.mijorus.gearlever | sed -n 's/^ *Version: //p'), commit $(flatpak info it.mijorus.gearlever | sed -n 's/^ *Commit: //p' | cut -c1-12)"
-echo "Gear Lever COSMIC $("$cli" --version)"
+echo "Cogbox $("$cli" --version)"
 
 echo "== Part A: real installed apps (read-only)"
 "${gl[@]}" --list-installed > "$out/A-gearlever-list.txt" 2>/dev/null
@@ -70,14 +70,14 @@ cp "$out/fx/server/Demo_Editor-latest-x86_64.AppImage" "$app.new" && mv "$app.ne
 ours --list-installed > "$out/B-ours-after-selfupdate.txt"
 cat "$out/B-gl-after-selfupdate.txt" "$out/B-ours-after-selfupdate.txt"
 grep -q '\[1.0\]' "$out/B-gl-after-selfupdate.txt" && grep -q '\[1.1\] (menu shows 1.0)' "$out/B-ours-after-selfupdate.txt" \
-  && ok "issue #497: after the file became 1.1, Gear Lever still lists 1.0; Gear Lever COSMIC lists 1.1 and flags the menu entry" \
+  && ok "issue #497: after the file became 1.1, Gear Lever still lists 1.0; Cogbox lists 1.1 and flags the menu entry" \
   || fail "issue #497 comparison"
 # No update source: honest status.
 "${glh[@]}" --list-updates > "$out/B-gl-updates-nosource.txt" 2>&1 || true
 ours --list-updates > "$out/B-ours-updates-nosource.txt" || true
 cat "$out/B-gl-updates-nosource.txt"; cat "$out/B-ours-updates-nosource.txt"
 grep -q "No updates available" "$out/B-gl-updates-nosource.txt" && grep -q "No update source" "$out/B-ours-updates-nosource.txt" \
-  && ok "app without any update source: Gear Lever says 'No updates available', Gear Lever COSMIC says 'No update source'" \
+  && ok "app without any update source: Gear Lever says 'No updates available', Cogbox says 'No update source'" \
   || echo "NOTE: no-source wording differs from the expectation; see the files"
 # Put 1.0 back, give both the same static source, start the app, update while running.
 cargo run -q --release --example make_fixture -- target/release/examples/fixture_runtime "$out/fx2" "$port" >/dev/null
@@ -99,6 +99,6 @@ ours --update "$app" -y > "$out/B-ours-update-running.txt" 2>&1
 cat "$out/B-ours-update-running.txt"
 kill -0 "$app_pid" && [[ "$(readlink /proc/$app_pid/exe)" == *"(deleted)" ]] \
   && grep -q "Updated Demo Editor to 1.1" "$out/B-ours-update-running.txt" \
-  && ok "Gear Lever COSMIC updated the running app in place; it kept running on the old file" \
+  && ok "Cogbox updated the running app in place; it kept running on the old file" \
   || fail "in-place update of the running app"
 echo "Output: $out"

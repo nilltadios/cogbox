@@ -24,10 +24,10 @@ use std::{
 
 #[derive(Parser)]
 #[command(
-    name = "gearlever-cosmic-cli",
+    name = "cogbox-cli",
     version,
     about = "AppImage management and explicit GUI controls. Changes require --apply.",
-    long_about = "Gear Lever COSMIC CLI uses the same Rust backend as the desktop app. Backend commands run without a window; the ui subcommands inspect and operate the open window.\n\nStart with `guide`. Discover commands with `commands --json`, plan with `run --cmd`, apply with `run --apply`. Gear Lever's options (--integrate, --update, --remove, --list-installed, --list-updates, --list-update-managers, --set-update-source, --fetch-updates) are accepted too; their changes also need --apply (or -y)."
+    long_about = "Cogbox CLI uses the same Rust backend as the desktop app. Backend commands run without a window; the ui subcommands inspect and operate the open window.\n\nStart with `guide`. Discover commands with `commands --json`, plan with `run --cmd`, apply with `run --apply`. Gear Lever's options (--integrate, --update, --remove, --list-installed, --list-updates, --list-update-managers, --set-update-source, --fetch-updates) are accepted too; their changes also need --apply (or -y)."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -158,7 +158,7 @@ pub struct AppList {
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CliLink {
-    /// true: link ~/.local/bin/gearlever-cosmic-cli to this AppImage (or the
+    /// true: link ~/.local/bin/cogbox-cli to this AppImage (or the
     /// native CLI). false: move the link to the Trash.
     pub enabled: bool,
 }
@@ -505,7 +505,7 @@ pub fn catalog() -> Vec<Value> {
         ),
         entry::<CliLink>(
             "cli.link",
-            "Put the CLI on PATH as ~/.local/bin/gearlever-cosmic-cli (a link to this AppImage or the native CLI), or remove that link. A file of that name that is not a link to Gear Lever COSMIC is never replaced. settings.get shows the link as cli_link. Gear Lever COSMIC creates it when it adds itself to the app menu.",
+            "Put the CLI on PATH as ~/.local/bin/cogbox-cli (a link to this AppImage or the native CLI), or remove that link. A file of that name that is not a link to Cogbox is never replaced. settings.get shows the link as cli_link. Cogbox creates it when it adds itself to the app menu.",
             true,
             json!({"enabled":true}),
         ),
@@ -847,7 +847,7 @@ pub fn prepare(
         Request::CliLink(p) => {
             let target = if p.enabled {
                 Some(crate::cli_link::default_target().ok_or_else(|| {
-                    invalid("No CLI to link: in the Flatpak use flatpak run --command=gearlever-cosmic-cli dev.nilltadios.GearLeverCosmic")
+                    invalid("No CLI to link: in the Flatpak use flatpak run --command=cogbox-cli dev.nilltadios.Cogbox")
                 })?)
             } else {
                 None
@@ -1125,7 +1125,7 @@ fn emit(value: &Value) -> io::Result<()> {
     writeln!(out)
 }
 fn envelope(results: Vec<Value>, failure: Option<&Error>) -> Value {
-    json!({"schema":"gearlever-cosmic/1","ok":failure.is_none(),"results":results,"error":failure})
+    json!({"schema":"cogbox/1","ok":failure.is_none(),"results":results,"error":failure})
 }
 fn canonical_root(path: Option<PathBuf>) -> Result<Option<PathBuf>> {
     path.map(|p| {
@@ -1549,7 +1549,7 @@ fn fetch_updates(ctx: &Context) -> Result<Value> {
         }
         body.push_str(&format!("Open to update itself: {}", in_app.join(", ")));
     }
-    if let Ok(true) = crate::host::notify(&title, &body, "Open Gear Lever COSMIC") {
+    if let Ok(true) = crate::host::notify(&title, &body, "Open Cogbox") {
         let _ = crate::ui_client::run(crate::ui_client::Args {
             instance: None,
             command: crate::ui_client::Command::Start { config_dir: None },
@@ -1613,7 +1613,7 @@ fn run_cli(cli: Cli) -> Result<Value> {
                 }
                 return print(&out);
             }
-            Ok(json!({"schema":"gearlever-cosmic-commands/1","commands":entries}))
+            Ok(json!({"schema":"cogbox-commands/1","commands":entries}))
         }
         Action::Describe { command } => catalog()
             .into_iter()

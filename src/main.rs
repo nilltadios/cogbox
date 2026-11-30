@@ -4,19 +4,16 @@ mod ui_bridge;
 mod window_state;
 mod x11_window;
 
-/// The AppImage puts its share/ folder, with the vendored GearLeverCosmic icon
+/// The AppImage puts its share/ folder, with the vendored Cogbox icon
 /// theme, on XDG_DATA_DIRS. A build run from the source tree (cargo run, test
 /// windows) has no such entry and would show no symbolic icons, so it adds the
 /// repository's resources/ folder instead.
 fn add_source_tree_icon_theme() {
-    if gearlever_cosmic::appimage_self().is_some() || gearlever_cosmic::host::sandboxed() {
+    if cogbox::appimage_self().is_some() || cogbox::host::sandboxed() {
         return;
     }
     let resources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources");
-    if !resources
-        .join("icons/GearLeverCosmic/index.theme")
-        .is_file()
-    {
+    if !resources.join("icons/Cogbox/index.theme").is_file() {
         return;
     }
     let dirs = std::env::var("XDG_DATA_DIRS")
@@ -35,8 +32,8 @@ fn add_source_tree_icon_theme() {
 
 fn main() -> cosmic::iced::Result {
     add_source_tree_icon_theme();
-    let paths = gearlever_cosmic::paths::Paths::discover().expect("HOME must be set");
-    let settings = gearlever_cosmic::settings::Settings::load(&paths).unwrap_or_default();
+    let paths = cogbox::paths::Paths::discover().expect("HOME must be set");
+    let settings = cogbox::settings::Settings::load(&paths).unwrap_or_default();
     let level = if settings.debug_logs { "debug" } else { "warn" };
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(level)).init();
     let mut flags = app::Flags::default();
@@ -44,12 +41,12 @@ fn main() -> cosmic::iced::Result {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--help" | "-h" => {
-                let own = gearlever_cosmic::appimage_self()
-                    .map(|p| gearlever_cosmic::shell_quote(&p.to_string_lossy()))
-                    .unwrap_or_else(|| "gearlever-cosmic".into());
-                let cli = gearlever_cosmic::cli_command();
+                let own = cogbox::appimage_self()
+                    .map(|p| cogbox::shell_quote(&p.to_string_lossy()))
+                    .unwrap_or_else(|| "cogbox".into());
+                let cli = cogbox::cli_command();
                 println!(
-                    "Gear Lever COSMIC\n\n{own} [FILE.AppImage...]\n  --preview PAGE      Open apps, app, updates, add, drop, settings, about or remove (add -narrow for the minimum width)\n  --capture FILE.png  Save the window's own render and exit\n  --help              Show this help\n\nAgents and scripts: the command below manages AppImages without a window\nand controls this window (ui inspect / ui activate). Start with:\n  {cli} guide"
+                    "Cogbox\n\n{own} [FILE.AppImage...]\n  --preview PAGE      Open apps, app, updates, add, drop, settings, about or remove (add -narrow for the minimum width)\n  --capture FILE.png  Save the window's own render and exit\n  --help              Show this help\n\nAgents and scripts: the command below manages AppImages without a window\nand controls this window (ui inspect / ui activate). Start with:\n  {cli} guide"
                 );
                 return Ok(());
             }
@@ -96,8 +93,8 @@ fn main() -> cosmic::iced::Result {
     let size = state.size();
     flags.window_state = state;
     flags.activation_action = (!flags.open_files.is_empty()).then(|| "open-files".into());
-    let isolated = flags.capture.is_some()
-        || std::env::var("GEARLEVER_COSMIC_UI_ISOLATED").is_ok_and(|v| v == "1");
+    let isolated =
+        flags.capture.is_some() || std::env::var("COGBOX_UI_ISOLATED").is_ok_and(|v| v == "1");
     let cosmic_settings = cosmic::app::Settings::default()
         .theme(app::theme_of(settings.theme))
         .size(size)
@@ -106,7 +103,7 @@ fn main() -> cosmic::iced::Result {
                 .min_width(window_state::MIN_WIDTH as f32)
                 .min_height(window_state::MIN_HEIGHT as f32),
         )
-        .default_icon_theme("GearLeverCosmic");
+        .default_icon_theme("Cogbox");
     if isolated {
         cosmic::app::run::<app::App>(cosmic_settings, flags)
     } else {

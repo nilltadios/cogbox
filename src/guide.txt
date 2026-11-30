@@ -1,10 +1,10 @@
-Gear Lever COSMIC: agent guide
+Cogbox: agent guide
 
-gearlever-cosmic-cli manages AppImages: add them to the app menu, update them
+cogbox-cli manages AppImages: add them to the app menu, update them
 (in place, also while they run), edit launch options, and check whether they
 can start on this system. It works directly without a window (1), or by
 operating the open window like a person would (2).
-Run every command as:  gearlever-cosmic-cli ...
+Run every command as:  cogbox-cli ...
 
 1. Direct commands (no window needed). Same backend as the GUI.
    commands --json            every command id, effects and parameter schema
@@ -43,7 +43,7 @@ Common tasks
    Fix menu entries after self-updates: run --apply --cmd 'app.sync-menu={}'
    Same app also installed as Flatpak:  app.list shows "flatpak": "<app id>"
    Put this CLI on PATH:               run --apply --cmd 'cli.link={"enabled":true}'
-       creates ~/.local/bin/gearlever-cosmic-cli; settings.get shows cli_link
+       creates ~/.local/bin/cogbox-cli; settings.get shows cli_link
 
 Gear Lever's options work too: --integrate FILE, --update APP|--all,
 --remove APP, --list-installed [--json], --list-updates [--json],

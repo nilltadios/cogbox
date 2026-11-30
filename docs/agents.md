@@ -1,6 +1,6 @@
 # Agent workflow
 
-Use `gearlever-cosmic-cli` (from an AppImage: the AppImage's path followed by `cli`, such as `~/AppImages/gear_lever_cosmic.appimage cli`). Run `guide` first; it prints the exact command.
+Use `cogbox-cli` (from an AppImage: the AppImage's path followed by `cli`, such as `~/AppImages/cogbox.appimage cli`). Run `guide` first; it prints the exact command.
 
 1. Discover with `commands --json` or `describe ID`. Do not invent fields.
 2. Read the state: `app.list`, `update.check`, `app.requirements`, `file.inspect`. Check `warnings`.
@@ -13,4 +13,4 @@ Report update results literally. `up_to_date` is the only status that means a co
 
 To work in the open window instead, see [live window controls](ui-cli.md): `ui inspect` lists the page content, dialog, fields and every control with what it needs; `ui activate ID [--apply]`, `ui wait`, then inspect again.
 
-To test without touching real apps, give the CLI a disposable home: `HOME=/tmp/x XDG_CONFIG_HOME=/tmp/x/.config XDG_DATA_HOME=/tmp/x/.local/share gearlever-cosmic-cli ...`. `verification/cli-workflow.sh` does exactly that with generated AppImages and a local update server.
+To test without touching real apps, give the CLI a disposable home: `HOME=/tmp/x XDG_CONFIG_HOME=/tmp/x/.config XDG_DATA_HOME=/tmp/x/.local/share cogbox-cli ...`. `verification/cli-workflow.sh` does exactly that with generated AppImages and a local update server.

@@ -1,15 +1,15 @@
-# Gear Lever COSMIC
+# Cogbox
 
 Native Rust/libcosmic AppImage manager with a headless agent CLI. Shipped as an AppImage.
 
-- CLI executable: gearlever-cosmic-cli (from an AppImage: the AppImage's path followed by `cli`; `guide` prints the exact command)
-- Start here: gearlever-cosmic-cli guide
-- Full docs from the CLI: gearlever-cosmic-cli docs [llms|cli|agents|ui-cli|updates|parity]
-- Discover: gearlever-cosmic-cli commands --json
-- Describe: gearlever-cosmic-cli describe COMMAND
-- Request schema: gearlever-cosmic-cli schema
-- Run: gearlever-cosmic-cli run --cmd 'command.id={"param":"value"}'
-- Scripts: gearlever-cosmic-cli run --script job.json
+- CLI executable: cogbox-cli (from an AppImage: the AppImage's path followed by `cli`; `guide` prints the exact command)
+- Start here: cogbox-cli guide
+- Full docs from the CLI: cogbox-cli docs [llms|cli|agents|ui-cli|updates|parity]
+- Discover: cogbox-cli commands --json
+- Describe: cogbox-cli describe COMMAND
+- Request schema: cogbox-cli schema
+- Run: cogbox-cli run --cmd 'command.id={"param":"value"}'
+- Scripts: cogbox-cli run --script job.json
 - Changes are plans unless --apply is supplied.
 - update.check statuses: available, up_to_date, self_updating, no_source, not_found, failed. Only up_to_date means compared and current.
 - Updates are applied in place; running apps keep working and switch on restart.

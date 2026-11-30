@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The desktop window. Every change goes through the same backend
-//! operations as the CLI (`gearlever_cosmic::ops`).
+//! operations as the CLI (`cogbox::ops`).
 use crate::window_state::{self, WindowState};
-use cosmic::{
-    Application,
-    app::Task,
-    iced::{self, Alignment, Length, Subscription},
-    prelude::*,
-    widget::{self, icon, nav_bar},
-};
-use gearlever_cosmic::{
+use cogbox::{
     appimage::{self, Hashes, Metadata},
     automation,
     library::{self, App as AppItem, Inventory, ManagedBy, Running},
@@ -19,6 +12,13 @@ use gearlever_cosmic::{
     requirements::{self, Requirements, Verdict},
     settings::{Settings, Theme},
     updates::{self, Check, MANAGERS, Source, Status},
+};
+use cosmic::{
+    Application,
+    app::Task,
+    iced::{self, Alignment, Length, Subscription},
+    prelude::*,
+    widget::{self, icon, nav_bar},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -193,7 +193,7 @@ pub enum Message {
     PendingHashes(usize),
     Verified(bool),
     Setting(SettingChange),
-    /// Turn ~/.local/bin/gearlever-cosmic-cli on or off.
+    /// Turn ~/.local/bin/cogbox-cli on or off.
     CliLink(bool),
     ChooseFolder,
     FolderPicked(Result<PathBuf, String>),
@@ -595,16 +595,16 @@ impl App {
             |l| Message::Loaded(Box::new(l)),
         )
     }
-    /// The app is this running Gear Lever COSMIC.
+    /// The app is this running Cogbox.
     fn is_self(&self, a: &AppItem) -> bool {
-        gearlever_cosmic::appimage_self().as_deref() == Some(a.path.as_path())
+        cogbox::appimage_self().as_deref() == Some(a.path.as_path())
     }
     fn relaunch(&mut self, a: AppItem) -> Task<Message> {
         if self.is_self(&a) {
             // A second instance would only activate this one, so the new
             // file waits until this process has exited.
             let args = ["--wait-for-pid".to_string(), std::process::id().to_string()];
-            return match gearlever_cosmic::host::launch_file(&a.path, &args, None) {
+            return match cogbox::host::launch_file(&a.path, &args, None) {
                 Ok(_) => iced::exit(),
                 Err(e) => {
                     self.notice = Some(e);
@@ -616,12 +616,7 @@ impl App {
         Task::batch([
             t,
             background(
-                move || {
-                    gearlever_cosmic::relaunch::relaunch(
-                        &a,
-                        gearlever_cosmic::relaunch::QUIT_TIMEOUT,
-                    )
-                },
+                move || cogbox::relaunch::relaunch(&a, cogbox::relaunch::QUIT_TIMEOUT),
                 Message::Relaunched,
             ),
         ])
@@ -650,7 +645,7 @@ impl App {
             return;
         }
         self.edit_for = Some(app.id.clone());
-        self.args_text = gearlever_cosmic::desktop::join_command(&app.arguments);
+        self.args_text = cogbox::desktop::join_command(&app.arguments);
         self.env_rows = app.env.clone();
         self.website_text = app.website.clone().unwrap_or_default();
         let custom = app
@@ -921,7 +916,7 @@ impl App {
         }
         if !refused.is_empty() {
             self.notice = Some(format!(
-                "Not an AppImage, so not added: {}. Gear Lever COSMIC checks the file's contents, not its name.",
+                "Not an AppImage, so not added: {}. Cogbox checks the file's contents, not its name.",
                 refused.join(", ")
             ));
         }
@@ -1397,7 +1392,7 @@ impl App {
                 } else {
                     format!("{} is running. Updates still install now; they take effect the next time it starts.", a.name)
                 },
-                (!gearlever_cosmic::host::sandboxed()).then(|| {
+                (!cogbox::host::sandboxed()).then(|| {
                     let mut actions = widget::row::with_capacity(2).spacing(10);
                     if r.old_version {
                         actions = actions.push(
@@ -1427,13 +1422,13 @@ impl App {
                 None,
             ));
         }
-        if a.arch != gearlever_cosmic::elf::host_arch() && a.arch != "unknown" {
+        if a.arch != cogbox::elf::host_arch() && a.arch != "unknown" {
             col = col.push(self.banner(
                 "dialog-warning-symbolic",
                 format!(
                     "Built for {}, but this computer is {}.",
                     a.arch,
-                    gearlever_cosmic::elf::host_arch()
+                    cogbox::elf::host_arch()
                 ),
                 None,
             ));
@@ -1449,7 +1444,7 @@ impl App {
             );
         }
         if a.managed_by == ManagedBy::Other {
-            col = col.push(self.banner("dialog-information-symbolic", "This menu entry was made by the app itself or another tool. Refreshing it makes Gear Lever COSMIC manage it.".into(), None));
+            col = col.push(self.banner("dialog-information-symbolic", "This menu entry was made by the app itself or another tool. Refreshing it makes Cogbox manage it.".into(), None));
         }
         if let Some(e) = &a.metadata_error {
             col = col.push(self.banner("dialog-information-symbolic", e.clone(), None));
@@ -1501,7 +1496,7 @@ impl App {
             widget::settings::item::builder("Menu entry")
                 .description(self.paths.short(&a.desktop_file))
                 .control(widget::text::caption(match a.managed_by {
-                    ManagedBy::GearLeverCosmic => "Gear Lever COSMIC",
+                    ManagedBy::Cogbox => "Cogbox",
                     ManagedBy::GearLever => "Gear Lever",
                     ManagedBy::Other => "Made by the app",
                 })),
@@ -1617,8 +1612,7 @@ impl App {
                         .id(widget::Id::new("app.args.save"))
                         .on_press_maybe(
                             (!busy
-                                && self.args_text
-                                    != gearlever_cosmic::desktop::join_command(&a.arguments))
+                                && self.args_text != cogbox::desktop::join_command(&a.arguments))
                             .then_some(Message::SaveArgs),
                         ),
                 )
@@ -2137,11 +2131,7 @@ impl App {
         for n in &o.notes {
             col = col.push(wrap(n.clone()));
         }
-        for id in o
-            .replaced
-            .iter()
-            .filter(|_| !gearlever_cosmic::host::sandboxed())
-        {
+        for id in o.replaced.iter().filter(|_| !cogbox::host::sandboxed()) {
             if let Some(a) = self.app(id)
                 && self.running.get(id).is_some_and(|r| r.old_version)
             {
@@ -2174,7 +2164,7 @@ impl cosmic::Application for App {
     type Executor = cosmic::executor::Default;
     type Flags = Flags;
     type Message = Message;
-    const APP_ID: &'static str = "dev.nilltadios.GearLeverCosmic";
+    const APP_ID: &'static str = "dev.nilltadios.Cogbox";
     fn core(&self) -> &cosmic::Core {
         &self.core
     }
@@ -2200,8 +2190,8 @@ impl cosmic::Application for App {
             Err(e) => (Settings::default(), Some(e)),
         };
         let state = flags.window_state;
-        let isolated = flags.capture.is_some()
-            || std::env::var("GEARLEVER_COSMIC_UI_ISOLATED").is_ok_and(|v| v == "1");
+        let isolated =
+            flags.capture.is_some() || std::env::var("COGBOX_UI_ISOLATED").is_ok_and(|v| v == "1");
         let mut app = Self {
             core,
             nav,
@@ -2248,19 +2238,16 @@ impl cosmic::Application for App {
             window_started: std::time::Instant::now(),
             capture_ticks: 0,
             isolated,
-            ui_instance: std::env::var("GEARLEVER_COSMIC_UI_INSTANCE")
+            ui_instance: std::env::var("COGBOX_UI_INSTANCE")
                 .ok()
                 .filter(|n| {
-                    n.starts_with(gearlever_cosmic::ui_protocol::PREFIX)
+                    n.starts_with(cogbox::ui_protocol::PREFIX)
                         && zbus::names::WellKnownName::try_from(n.as_str()).is_ok()
                 })
-                .unwrap_or_else(gearlever_cosmic::ui_client::new_instance),
+                .unwrap_or_else(cogbox::ui_client::new_instance),
             flags,
         };
-        let title = app.set_window_title(
-            "Gear Lever COSMIC".into(),
-            app.core.main_window_id().unwrap(),
-        );
+        let title = app.set_window_title("Cogbox".into(), app.core.main_window_id().unwrap());
         let load = app.refresh();
         let window = app.core.main_window_id().unwrap();
         let restore: iced::Task<Message> = window_state::restore(state.mode, window);
@@ -2368,7 +2355,7 @@ impl cosmic::Application for App {
                     Message::Setting(SettingChange::Theme(t))
                 }),
             );
-        let gl = gearlever_cosmic::store::gearlever_all(&self.paths);
+        let gl = cogbox::store::gearlever_all(&self.paths);
         let importable = self
             .inventory
             .apps
@@ -2379,17 +2366,17 @@ impl cosmic::Application for App {
             .title("Gear Lever")
             .add(widget::settings::item::builder("Import Gear Lever's update sources").description(format!("{} saved sources found; {importable} are used for apps here until you import or replace them. Gear Lever's files are only read.", gl.values().filter(|g| g.source.is_some()).count())).control(widget::button::standard("Import").id(widget::Id::new("settings.import")).on_press_maybe((importable > 0 && !self.busy()).then_some(Message::ImportGearLever))))
             .add(widget::settings::item::builder("Debug logs").description("More detailed logs on the terminal").toggler(s.debug_logs, set(SettingChange::DebugLogs)));
-        let link = gearlever_cosmic::cli_link::status(&self.paths);
+        let link = cogbox::cli_link::status(&self.paths);
         let cli = widget::settings::section()
             .title("Command line")
             .add(
-                widget::settings::item::builder("Put gearlever-cosmic-cli on PATH")
+                widget::settings::item::builder("Put cogbox-cli on PATH")
                     .description(if link.exists && !link.ours {
-                        "~/.local/bin/gearlever-cosmic-cli is used by something else and is left alone".to_string()
+                        "~/.local/bin/cogbox-cli is used by something else and is left alone".to_string()
                     } else if link.ours && !link.on_path {
                         "Linked in ~/.local/bin, which is not on PATH: add it to PATH to use the bare name".to_string()
                     } else {
-                        "A link in ~/.local/bin, so scripts and AI agents find the CLI (gearlever-cosmic-cli guide)".to_string()
+                        "A link in ~/.local/bin, so scripts and AI agents find the CLI (cogbox-cli guide)".to_string()
                     })
                     .toggler(link.ours && link.works, Message::CliLink),
             );
@@ -2429,7 +2416,7 @@ impl cosmic::Application for App {
         vec![
             header_tooltip(
                 widget::button::icon(icon::from_svg_bytes(
-                    include_bytes!("../resources/dev.nilltadios.GearLeverCosmic.svg").as_slice(),
+                    include_bytes!("../resources/dev.nilltadios.Cogbox.svg").as_slice(),
                 ))
                 .icon_size(24)
                 .padding(4)
@@ -2437,8 +2424,8 @@ impl cosmic::Application for App {
                 .height(32)
                 .on_press(Message::About)
                 .id(widget::Id::new("header.logo"))
-                .name("Gear Lever COSMIC"),
-                "Gear Lever COSMIC",
+                .name("Cogbox"),
+                "Cogbox",
             ),
             header_tooltip(
                 widget::button::icon(icon::from_name("folder-open-symbolic"))
@@ -2496,7 +2483,7 @@ impl cosmic::Application for App {
                     .on_press(Message::About)
                     .id(widget::Id::new("header.about"))
                     .name("About"),
-                "About Gear Lever COSMIC",
+                "About Cogbox",
             ),
         ]
     }
@@ -2672,7 +2659,7 @@ impl cosmic::Application for App {
             Dialog::Relaunch(a) => widget::dialog()
                 .title(format!("Relaunch {}?", a.name))
                 .body(if self.is_self(a) {
-                    "Gear Lever COSMIC closes and opens again with the new version.".to_string()
+                    "Cogbox closes and opens again with the new version.".to_string()
                 } else {
                     format!("{0} is asked to quit, as when you log out, and then started from the new version. If {0} asks to save your work or does not quit, it keeps running and is not started twice.", a.name)
                 })
@@ -2694,18 +2681,18 @@ impl cosmic::Application for App {
                 .primary_action(widget::button::destructive("Force Quit").class(red_button()).id(widget::Id::new("dialog.confirm")).on_press(Message::Confirm))
                 .into(),
             Dialog::About => widget::dialog()
-                .title("Gear Lever COSMIC")
+                .title("Cogbox")
                 .icon(
                     widget::icon(icon::from_svg_bytes(
-                        include_bytes!("../resources/dev.nilltadios.GearLeverCosmic.svg").as_slice(),
+                        include_bytes!("../resources/dev.nilltadios.Cogbox.svg").as_slice(),
                     ))
                     .size(64),
                 )
                 .body(format!(
-                    "Manage AppImages: add them to the app menu, keep them updated in place, and see clearly what can and cannot be updated. Inspired by Gear Lever by mijorus, rewritten in Rust with libcosmic.\n\nGPL-3.0-or-later · Version {}",
+                    "Manage AppImages: add them to the app menu, keep them updated in place, and see clearly what can and cannot be updated. Inspired by Gear Lever by mijorus, built in Rust with libcosmic for the COSMIC™ desktop.\n\nIndependent third-party project; not affiliated with Gear Lever or System76.\nGPL-3.0-or-later · Version {}",
                     env!("CARGO_PKG_VERSION")
                 ))
-                .control(widget::text::caption(format!("Shortcuts: Ctrl+O open · Ctrl+F filter · Ctrl+R or F5 refresh · Ctrl+, settings · Ctrl+1/2/3 pages · Escape goes back. Agents: {} guide", gearlever_cosmic::cli_command())))
+                .control(widget::text::caption(format!("Shortcuts: Ctrl+O open · Ctrl+F filter · Ctrl+R or F5 refresh · Ctrl+, settings · Ctrl+1/2/3 pages · Escape goes back. Agents: {} guide", cogbox::cli_command())))
                 .primary_action(widget::button::suggested("Close").id(widget::Id::new("dialog.cancel")).on_press(Message::CloseDialog))
                 .into(),
         })
@@ -2717,9 +2704,9 @@ impl cosmic::Application for App {
             Message::UiCaptured(r, path, overwrite, shot) => {
                 self.ui_capture(r, path, overwrite, shot)
             }
-            Message::UiActivationToken(r, token) => r.respond(
-                gearlever_cosmic::ui_protocol::success(serde_json::json!({"token":token})),
-            ),
+            Message::UiActivationToken(r, token) => r.respond(cogbox::ui_protocol::success(
+                serde_json::json!({"token":token}),
+            )),
             Message::UiCloseNow => return iced::exit(),
             Message::SplitStart(split) => self.split_drag = Some((split, None)),
             Message::SplitMove(p) => {
@@ -2912,7 +2899,7 @@ impl cosmic::Application for App {
             }
             Message::OpenFolder(id) => {
                 if let Some(a) = self.app(&id)
-                    && let Err(e) = gearlever_cosmic::host::open(
+                    && let Err(e) = cogbox::host::open(
                         &a.path.parent().unwrap_or(Path::new("/")).to_string_lossy(),
                     )
                 {
@@ -2920,12 +2907,12 @@ impl cosmic::Application for App {
                 }
             }
             Message::OpenReport(path) => {
-                if let Err(e) = gearlever_cosmic::host::open(&path.to_string_lossy()) {
+                if let Err(e) = cogbox::host::open(&path.to_string_lossy()) {
                     self.notice = Some(e);
                 }
             }
             Message::OpenWebsite(url) => {
-                if let Err(e) = gearlever_cosmic::host::open(&url) {
+                if let Err(e) = cogbox::host::open(&url) {
                     self.notice = Some(e);
                 }
             }
@@ -3002,7 +2989,7 @@ impl cosmic::Application for App {
             }
             Message::SaveArgs => {
                 if let Some(a) = self.selected_app().cloned() {
-                    match gearlever_cosmic::desktop::split_command(&self.args_text) {
+                    match cogbox::desktop::split_command(&self.args_text) {
                         Ok(args) => {
                             self.edit_for = None;
                             return self.run_ops(vec![Operation::SetArguments(a, args)]);
@@ -3013,7 +3000,7 @@ impl cosmic::Application for App {
             }
             Message::ResetArgs => {
                 if let Some(a) = self.selected_app() {
-                    self.args_text = gearlever_cosmic::desktop::join_command(&a.default_arguments);
+                    self.args_text = cogbox::desktop::join_command(&a.default_arguments);
                 }
             }
             Message::AddEnv => self.env_rows.push((String::new(), String::new())),
@@ -3032,7 +3019,7 @@ impl cosmic::Application for App {
                         .collect();
                     let mut seen = BTreeSet::new();
                     if let Some((k, _)) = rows.iter().find(|(k, _)| {
-                        !gearlever_cosmic::desktop::valid_env_key(k) || !seen.insert(k.clone())
+                        !cogbox::desktop::valid_env_key(k) || !seen.insert(k.clone())
                     }) {
                         self.edit_error =
                             Some(format!("{k} is not a valid or unique variable name"));
@@ -3413,9 +3400,7 @@ impl cosmic::Application for App {
                         Some(Ok(m)) => m
                             .default_arguments
                             .iter()
-                            .filter(|a| {
-                                !gearlever_cosmic::desktop::FIELD_CODES.contains(&a.as_str())
-                            })
+                            .filter(|a| !cogbox::desktop::FIELD_CODES.contains(&a.as_str()))
                             .cloned()
                             .collect(),
                         _ => vec![],
@@ -3434,10 +3419,8 @@ impl cosmic::Application for App {
                                     std::fs::Permissions::from_mode(0o755),
                                 );
                                 let stem = path.file_stem().unwrap_or_default();
-                                let log =
-                                    gearlever_cosmic::host::launch_log(&stem.to_string_lossy());
-                                gearlever_cosmic::host::launch_file(&path, &args, log.as_deref())
-                                    .map(|_| ())
+                                let log = cogbox::host::launch_log(&stem.to_string_lossy());
+                                cogbox::host::launch_file(&path, &args, log.as_deref()).map(|_| ())
                             },
                             Message::Launched,
                         ),
@@ -3465,10 +3448,10 @@ impl cosmic::Application for App {
             Message::Setting(c) => return self.change_setting(c),
             Message::CliLink(on) => {
                 let target = if on {
-                    match gearlever_cosmic::cli_link::default_target() {
+                    match cogbox::cli_link::default_target() {
                         Some(t) => Some(t),
                         None => {
-                            self.notice = Some("There is no CLI binary to link here. In the Flatpak, run flatpak run --command=gearlever-cosmic-cli dev.nilltadios.GearLeverCosmic.".into());
+                            self.notice = Some("There is no CLI binary to link here. In the Flatpak, run flatpak run --command=cogbox-cli dev.nilltadios.Cogbox.".into());
                             return Task::none();
                         }
                     }
@@ -3494,10 +3477,7 @@ impl cosmic::Application for App {
             }
             Message::FolderPicked(r) => match r {
                 Ok(dir) => {
-                    let probe = dir.join(format!(
-                        ".gearlever-cosmic-write-test-{}",
-                        std::process::id()
-                    ));
+                    let probe = dir.join(format!(".cogbox-write-test-{}", std::process::id()));
                     if std::fs::write(&probe, b"").is_ok() {
                         let _ = std::fs::remove_file(&probe);
                         let mut s = self.settings.clone();

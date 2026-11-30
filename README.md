@@ -1,10 +1,10 @@
-# Gear Lever COSMIC
+# Cogbox
 
-Add AppImages to your app menu, keep them updated, and see clearly what can and cannot be updated. Inspired by [Gear Lever](https://github.com/mijorus/gearlever), rewritten in Rust with libcosmic, and usable by scripts and AI agents through a command-line tool.
+Add AppImages to your app menu, keep them updated, and see clearly what can and cannot be updated. Inspired by [Gear Lever](https://github.com/mijorus/gearlever), built in Rust with libcosmic for the COSMIC™ desktop, and usable by scripts and AI agents through a command-line tool.
 
 ## Install
 
-Download the AppImage for your computer from the [latest release](https://github.com/nilltadios/gearlever-cosmic/releases/latest), make it executable and open it: `GearLever_COSMIC-VERSION-x86_64.AppImage` for Intel and AMD, `GearLever_COSMIC-VERSION-aarch64.AppImage` for 64-bit ARM, including Apple Silicon Macs running Asahi Linux (16 KB memory pages). It runs on any Linux distribution (built the [Anylinux](https://github.com/pkgforge-dev/Anylinux-AppImages) way: it carries its own libraries, needs no FUSE 2, and uses your system's GPU drivers).
+Download the AppImage for your computer from the [latest release](https://github.com/nilltadios/cogbox/releases/latest), make it executable and open it: `Cogbox-VERSION-x86_64.AppImage` for Intel and AMD, `Cogbox-VERSION-aarch64.AppImage` for 64-bit ARM, including Apple Silicon Macs running Asahi Linux (16 KB memory pages). It runs on any Linux distribution (built the [Anylinux](https://github.com/pkgforge-dev/Anylinux-AppImages) way: it carries its own libraries, needs no FUSE 2, and uses your system's GPU drivers).
 
 To add it to your app menu, open the AppImage with itself: drop it on its own window, or open it from the Add page. After that it updates like any other app it manages; the release carries `.zsync` update information, and each AppImage updates only to the file for its own architecture.
 
@@ -23,9 +23,9 @@ Nothing is deleted permanently: removed AppImages, menu entries and icons go to 
 ## Command line and AI agents
 
 ```sh
-./GearLever_COSMIC-*.AppImage cli guide
-./GearLever_COSMIC-*.AppImage cli run --cmd 'update.check={}'
-./GearLever_COSMIC-*.AppImage cli --list-updates --all-statuses
+./Cogbox-*.AppImage cli guide
+./Cogbox-*.AppImage cli run --cmd 'update.check={}'
+./Cogbox-*.AppImage cli --list-updates --all-statuses
 ```
 
 `guide` is the starting point. Changes are dry-run plans until `--apply`. Gear Lever's own options (`--integrate`, `--update`, `--list-updates --json`, …) work too. The open window can be inspected and operated with `cli ui …`. See the [CLI guide](docs/cli.md), the [agent workflow](docs/agents.md), [live window controls](docs/ui-cli.md) and [how updates work](docs/updates.md).
@@ -33,7 +33,7 @@ Nothing is deleted permanently: removed AppImages, menu entries and icons go to 
 ## Build from source
 
 ```sh
-cargo run --locked --bin gearlever-cosmic
+cargo run --locked --bin cogbox
 packaging/build-appimage.sh            # AppImage from target/release, on any glibc distro (needs patchelf, binutils)
 packaging/container-build.sh           # the same inside Ubuntu 26.04 (podman or docker)
 ```
@@ -46,4 +46,4 @@ See [development](docs/development.md) and [verification](docs/verification.md).
 
 ## License
 
-GPL-3.0-or-later. An independent project, not maintained by the Gear Lever developers. See [NOTICE](NOTICE).
+GPL-3.0-or-later. An independent project, not affiliated with or endorsed by the Gear Lever developers or System76. See [NOTICE](NOTICE).

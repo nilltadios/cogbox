@@ -75,7 +75,7 @@ pub fn restore<T: Send + 'static>(
     }
 }
 fn path() -> std::path::PathBuf {
-    gearlever_cosmic::paths::Paths::discover()
+    cogbox::paths::Paths::discover()
         .map(|p| p.config)
         .unwrap_or_default()
         .join("window-state.json")
@@ -95,7 +95,7 @@ pub fn save(state: &WindowState) -> Result<(), String> {
     save_to(&path(), state)
 }
 fn save_to(path: &Path, state: &WindowState) -> Result<(), String> {
-    gearlever_cosmic::settings::write_json(path, state)
+    cogbox::settings::write_json(path, state)
 }
 #[cfg(test)]
 mod tests {

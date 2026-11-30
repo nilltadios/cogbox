@@ -32,7 +32,7 @@
       "additionalProperties": false,
       "properties": {
         "enabled": {
-          "description": "true: link ~/.local/bin/gearlever-cosmic-cli to this AppImage (or the\nnative CLI). false: move the link to the Trash.",
+          "description": "true: link ~/.local/bin/cogbox-cli to this AppImage (or the\nnative CLI). false: move the link to the Trash.",
           "type": "boolean"
         }
       },

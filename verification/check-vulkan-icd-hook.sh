@@ -55,7 +55,7 @@ run_hook() {
       set -- "--preview" "apps"
       . "$HOOK"
       printf "VK=%s\n" "${VK_DRIVER_FILES:-}"
-      printf "HOOK_VK=%s\n" "${GEARLEVER_COSMIC_HOOK_VK_DRIVER_FILES:-}"
+      printf "HOOK_VK=%s\n" "${COGBOX_HOOK_VK_DRIVER_FILES:-}"
       printf "ARGS=%s|%s\n" "$1" "$2"
       if command -v _glc_vk_main >/dev/null 2>&1; then
         printf "LEAK=fn\n"
@@ -72,7 +72,7 @@ val_of() {
 
 # Build fake APPDIR (x86_64) + fake library trees.
 appdir="$work/AppDir"
-make_elf_x86_64 "$appdir/shared/bin/gearlever-cosmic"
+make_elf_x86_64 "$appdir/shared/bin/cogbox"
 make_elf_x86_64 "$appdir/lib/libvulkan_radeon.so"     # decoy inside APPDIR (must be skipped)
 make_elf_i386   "$work/lib32/libvulkan_radeon.so"     # 32-bit decoy (must be skipped)
 make_elf_arm64  "$work/libarm/libvulkan_radeon.so"    # foreign-arch decoy (must be skipped)
@@ -111,15 +111,15 @@ for sh_bin in "${shells[@]}"; do
     LD_LIBRARY_PATH="$appdir/lib:$work/lib32:$work/libarm:$work/lib64")
   vk=$(val_of "$out" VK)
   hvk=$(val_of "$out" HOOK_VK)
-  want="$t1/run/gearlever-cosmic-vk-icd/lvp_icd.json:$t1/run/gearlever-cosmic-vk-icd/radeon_icd.json"
+  want="$t1/run/cogbox-vk-icd/lvp_icd.json:$t1/run/cogbox-vk-icd/radeon_icd.json"
   assert_eq "$vk" "$want" "$sh_bin case1 VK_DRIVER_FILES"
   assert_eq "$hvk" "$want" "$sh_bin case1 HOOK_VK"
   assert_eq "$(val_of "$out" ARGS)" "--preview|apps" "$sh_bin case1 positional args preserved"
   assert_eq "$(val_of "$out" LEAK)" "none" "$sh_bin case1 no leaked functions"
   got_radeon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t1/run/gearlever-cosmic-vk-icd/radeon_icd.json")
+    "$t1/run/cogbox-vk-icd/radeon_icd.json")
   got_lvp=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t1/run/gearlever-cosmic-vk-icd/lvp_icd.json")
+    "$t1/run/cogbox-vk-icd/lvp_icd.json")
   assert_eq "$got_radeon" "$work/lib64/libvulkan_radeon.so" "$sh_bin case1 radeon library_path"
   assert_eq "$got_lvp" "$work/lib64/libvulkan_lvp.so" "$sh_bin case1 lvp library_path"
 
@@ -141,7 +141,7 @@ EOF
     LD_LIBRARY_PATH="$work/lib64")
   assert_eq "$(val_of "$out" VK)" "" "$sh_bin case2 VK unset"
   assert_eq "$(val_of "$out" HOOK_VK)" "" "$sh_bin case2 HOOK_VK unset"
-  [[ ! -e "$t2/run/gearlever-cosmic-vk-icd" ]] || fail "$sh_bin case2 created cache dir on no-op"
+  [[ ! -e "$t2/run/cogbox-vk-icd" ]] || fail "$sh_bin case2 created cache dir on no-op"
   pass=$((pass + 1))
 
   # 3. User overrides respected (VK_DRIVER_FILES, VK_ICD_FILENAMES, CROSS_LIBC_DLOPEN=0).
@@ -165,7 +165,7 @@ EOF
     XDG_RUNTIME_DIR="$t3/run" XDG_DATA_DIRS="$t1/share" \
     LD_LIBRARY_PATH="$work/lib64" CROSS_LIBC_DLOPEN=0)
   assert_eq "$(val_of "$out" VK)" "" "$sh_bin case3c VK unset when CROSS_LIBC_DLOPEN=0"
-  [[ ! -e "$t3/run/gearlever-cosmic-vk-icd" ]] || fail "$sh_bin case3 created cache dir when skipped"
+  [[ ! -e "$t3/run/cogbox-vk-icd" ]] || fail "$sh_bin case3 created cache dir when skipped"
   pass=$((pass + 1))
 
   # 4. Mixed manifests: NVIDIA spaced colon, minified single-line, absolute, relative ./, and 32-bit.
@@ -195,16 +195,16 @@ EOF
     HOOK="$hook" APPDIR="$appdir" HOME="$t4/home" \
     XDG_RUNTIME_DIR="$t4/run" XDG_DATA_DIRS="$t4/share" \
     LD_LIBRARY_PATH="$work/lib64")
-  want4="$t4/run/gearlever-cosmic-vk-icd/10_nvidia_icd.json"
-  want4="$want4:$t4/run/gearlever-cosmic-vk-icd/20_mini_icd.json"
+  want4="$t4/run/cogbox-vk-icd/10_nvidia_icd.json"
+  want4="$want4:$t4/run/cogbox-vk-icd/20_mini_icd.json"
   want4="$want4:$t4/share/vulkan/icd.d/30_abs_icd.json"
   want4="$want4:$t4/share/vulkan/icd.d/40_rel_icd.json"
   want4="$want4:$t4/share/vulkan/icd.d/50_i686_icd.json"
   assert_eq "$(val_of "$out" VK)" "$want4" "$sh_bin case4 mixed order & selective rewrite"
   got_nv=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t4/run/gearlever-cosmic-vk-icd/10_nvidia_icd.json")
+    "$t4/run/cogbox-vk-icd/10_nvidia_icd.json")
   got_mini=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t4/run/gearlever-cosmic-vk-icd/20_mini_icd.json")
+    "$t4/run/cogbox-vk-icd/20_mini_icd.json")
   assert_eq "$got_nv" "$work/lib64/libGLX_nvidia.so.0" "$sh_bin case4 nvidia library_path"
   assert_eq "$got_mini" "$work/lib64/libvulkan_mini.so" "$sh_bin case4 minified library_path"
 
@@ -217,12 +217,12 @@ EOF
     HOOK="$hook" APPDIR="$appdir" HOME="$t5/home" \
     XDG_CONFIG_HOME="$t5/cfg" XDG_DATA_DIRS="$t5/share" XDG_CACHE_HOME="$t5/cache" \
     LD_LIBRARY_PATH="$work/lib64")
-  want5="$t5/cache/gearlever-cosmic-vk-icd/radeon_icd.json:$t5/cache/gearlever-cosmic-vk-icd/1-radeon_icd.json"
+  want5="$t5/cache/cogbox-vk-icd/radeon_icd.json:$t5/cache/cogbox-vk-icd/1-radeon_icd.json"
   assert_eq "$(val_of "$out" VK)" "$want5" "$sh_bin case5 duplicate basename & XDG_CACHE_HOME fallback"
   got_first=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t5/cache/gearlever-cosmic-vk-icd/radeon_icd.json")
+    "$t5/cache/cogbox-vk-icd/radeon_icd.json")
   got_second=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t5/cache/gearlever-cosmic-vk-icd/1-radeon_icd.json")
+    "$t5/cache/cogbox-vk-icd/1-radeon_icd.json")
   assert_eq "$got_first" "$work/lib64/libvulkan_radeon.so" "$sh_bin case5 config priority"
   assert_eq "$got_second" "$work/lib64/libvulkan_lvp.so" "$sh_bin case5 data second"
 
@@ -235,7 +235,7 @@ EOF
     XDG_RUNTIME_DIR="$t6/run" XDG_DATA_DIRS="$t6/share" \
     LD_LIBRARY_PATH="$work/lib64")
   assert_eq "$(val_of "$out" VK)" "" "$sh_bin case6 unresolvable bare is no-op"
-  [[ ! -e "$t6/run/gearlever-cosmic-vk-icd" ]] || fail "$sh_bin case6 created cache dir"
+  [[ ! -e "$t6/run/cogbox-vk-icd" ]] || fail "$sh_bin case6 created cache dir"
   pass=$((pass + 1))
 
   # 7. ldconfig -p fallback finds 64-bit lib outside standard dirs and ignores 32-bit entry.
@@ -246,18 +246,18 @@ EOF
     HOOK="$hook" APPDIR="$appdir" HOME="$t7/home" \
     XDG_RUNTIME_DIR="$t7/run" XDG_DATA_DIRS="$t7/share" \
     "$sh_bin" -e -c '. "$HOOK"; printf "VK=%s\n" "${VK_DRIVER_FILES:-}"')
-  assert_eq "$(val_of "$out" VK)" "$t7/run/gearlever-cosmic-vk-icd/ldcfg.json" "$sh_bin case7 ldconfig fallback"
+  assert_eq "$(val_of "$out" VK)" "$t7/run/cogbox-vk-icd/ldcfg.json" "$sh_bin case7 ldconfig fallback"
   got_ldcfg=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ICD"]["library_path"])' \
-    "$t7/run/gearlever-cosmic-vk-icd/ldcfg.json")
+    "$t7/run/cogbox-vk-icd/ldcfg.json")
   assert_eq "$got_ldcfg" "$work/ldcfg64/libvulkan_ldcfg_only.so" "$sh_bin case7 ldconfig 64-bit picked"
 
-  # 8. Direct `gearlever-cosmic-cli` arg skips hook.
+  # 8. Direct `cogbox-cli` arg skips hook.
   t8="$work/t8-$sh_bin"
   mkdir -p "$t8/run" "$t8/home"
   out=$(env -i PATH="$PATH" _GLC_VK_SYSCONFDIR="$work/empty-etc" \
     HOOK="$hook" APPDIR="$appdir" HOME="$t8/home" \
     XDG_RUNTIME_DIR="$t8/run" XDG_DATA_DIRS="$t1/share" LD_LIBRARY_PATH="$work/lib64" \
-    "$sh_bin" -e -c 'set -- gearlever-cosmic-cli --version; . "$HOOK"; printf "VK=%s\n" "${VK_DRIVER_FILES:-}"')
+    "$sh_bin" -e -c 'set -- cogbox-cli --version; . "$HOOK"; printf "VK=%s\n" "${VK_DRIVER_FILES:-}"')
   assert_eq "$(val_of "$out" VK)" "" "$sh_bin case8 cli arg skips hook"
 done
 

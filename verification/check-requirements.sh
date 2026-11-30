@@ -8,15 +8,15 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 app="${1:-antigravity}"
-cli=target/release/gearlever-cosmic-cli
-[[ -x $cli ]] || cargo build --release --no-default-features --bin gearlever-cosmic-cli
+cli=target/release/cogbox-cli
+[[ -x $cli ]] || cargo build --release --no-default-features --bin cogbox-cli
 root="$(mktemp -d)"; trap 'rm -rf -- "$root"' EXIT
 mkdir -p "$root/usr/lib" "$root/usr/bin"
 # Copy the real library folder listing except libfuse.so.2: empty placeholder files.
 for f in /usr/lib/*.so* ; do n=$(basename "$f"); [[ $n == libfuse.so.2* ]] || : > "$root/usr/lib/$n"; done
 : > "$root/usr/bin/fusermount3"
 echo "== simulated system with fuse3 only"
-GEARLEVER_COSMIC_SYSTEM_ROOT="$root" "$cli" run --cmd "app.requirements={\"app\":\"$app\"}" | tee "$root/sim.json" | python3 -c 'import json,sys; d=json.load(sys.stdin)["results"][0]["data"]; print(d["verdict"], d["runtime"]); [print(" -", p) for p in d["problems"]]'
+COGBOX_SYSTEM_ROOT="$root" "$cli" run --cmd "app.requirements={\"app\":\"$app\"}" | tee "$root/sim.json" | python3 -c 'import json,sys; d=json.load(sys.stdin)["results"][0]["data"]; print(d["verdict"], d["runtime"]); [print(" -", p) for p in d["problems"]]'
 echo "== this system"
 "$cli" run --cmd "app.requirements={\"app\":\"$app\"}" | python3 -c 'import json,sys; d=json.load(sys.stdin)["results"][0]["data"]; print(d["verdict"], d["runtime"], "missing:", d["missing_libraries"])'
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["results"][0]["data"]; sys.exit(0 if d["runtime"]!="fuse2" or d["verdict"]=="missing" else 1)' "$root/sim.json"

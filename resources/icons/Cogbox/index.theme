@@ -1,6 +1,6 @@
 [Icon Theme]
-Name=Gear Lever COSMIC
-Comment=COSMIC fallback icons for Gear Lever COSMIC
+Name=Cogbox
+Comment=Fallback symbolic icons for Cogbox
 Inherits=breeze,Adwaita,hicolor
 Directories=scalable/actions,scalable/apps,scalable/categories,scalable/devices,scalable/emblems,scalable/mimetypes,scalable/places,scalable/status
 

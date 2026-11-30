@@ -49,7 +49,7 @@ type XFlushFn = unsafe extern "C" fn(*mut c_void) -> c_int;
 /// Xlib `XChangeProperty` with `format = 32` expects an array of `c_ulong`,
 /// even on 64-bit platforms where each element carries one 32-bit cardinal.
 pub fn ewmh_icon_cardinals(sizes: &[u32]) -> Option<Vec<c_ulong>> {
-    const PNG: &[u8] = include_bytes!("../resources/dev.nilltadios.GearLeverCosmic.png");
+    const PNG: &[u8] = include_bytes!("../resources/dev.nilltadios.Cogbox.png");
     let img = image::load_from_memory_with_format(PNG, image::ImageFormat::Png)
         .ok()?
         .to_rgba8();

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Gear Lever COSMIC: resolve bare library_path entries in host Vulkan ICD
+# Cogbox: resolve bare library_path entries in host Vulkan ICD
 # manifests to absolute host paths so sharun's cross-libc-dlopen.so intercepts
 # dlopen() when the host's glibc is newer than the bundled one.
 #
@@ -11,7 +11,7 @@
 # hook once cross-libc-dlopen handles bare SONAMEs.
 #
 # Sourced by AppRun.sh under bundled dash with `set -e`, after
-# 50-gearlever-cli.hook (so `AppImage cli ...` and `gearlever-cosmic-cli`
+# 50-cogbox-cli.hook (so `AppImage cli ...` and `cogbox-cli`
 # never run it). Never overrides a user-supplied VK_DRIVER_FILES /
 # VK_ICD_FILENAMES and never aborts startup on error.
 
@@ -102,7 +102,7 @@ _glc_vk_target_elf() {
 	local _bin _arch
 	_glc_elf_id=""
 	_glc_triplet=""
-	for _bin in "${APPDIR:-}/shared/bin/gearlever-cosmic" "${APPDIR:-}/bin/gearlever-cosmic"; do
+	for _bin in "${APPDIR:-}/shared/bin/cogbox" "${APPDIR:-}/bin/cogbox"; do
 		if [ -n "${APPDIR:-}" ] && [ -r "$_bin" ]; then
 			_glc_elf_id=$(_glc_vk_elf_id "$_bin") && break
 		fi
@@ -205,7 +205,7 @@ _glc_vk_cache_dir() {
 		return 1
 	fi
 	_glc_vk_strip_slashes "$_base"
-	_dir="$_glc_clean/gearlever-cosmic-vk-icd"
+	_dir="$_glc_clean/cogbox-vk-icd"
 	case "$_dir" in
 		*:*|*"$_glc_nl"*) return 1 ;;
 	esac
@@ -276,7 +276,7 @@ _glc_vk_main() {
 	[ -n "${VK_ICD_FILENAMES:-}" ] && return 0
 	[ "${CROSS_LIBC_DLOPEN:-}" = 0 ] && return 0
 	case "${1:-}" in
-		gearlever-cosmic-cli) return 0 ;;
+		cogbox-cli) return 0 ;;
 	esac
 
 	_glc_tab=$(printf '\t')
@@ -389,7 +389,7 @@ _glc_vk_main() {
 
 	if [ "$_rewrote" = 1 ] && [ -n "$_files" ]; then
 		export VK_DRIVER_FILES="$_files"
-		export GEARLEVER_COSMIC_HOOK_VK_DRIVER_FILES="$_files"
+		export COGBOX_HOOK_VK_DRIVER_FILES="$_files"
 	fi
 }
 

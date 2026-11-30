@@ -3,13 +3,13 @@
 # home: HOME and XDG folders point into verification/out-cli-*/home, and the
 # update server listens on 127.0.0.1 only.
 #
-# Usage: verification/cli-workflow.sh [CLI]   (default target/release/gearlever-cosmic-cli)
+# Usage: verification/cli-workflow.sh [CLI]   (default target/release/cogbox-cli)
 # Expected: every "ok:" line, final "PASS", exit 0. A failed check prints
 # "FAIL: ..." and exits 1. The log is saved next to the fixture.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-cli="$(realpath "${1:-target/release/gearlever-cosmic-cli}")"
-[[ -x $cli ]] || cargo build --release --no-default-features --bin gearlever-cosmic-cli
+cli="$(realpath "${1:-target/release/cogbox-cli}")"
+[[ -x $cli ]] || cargo build --release --no-default-features --bin cogbox-cli
 cargo build -q --release --example fixture_runtime
 out="$PWD/verification/out-cli-$(date +%Y%m%d-%H%M%S)"
 port=$(( 20000 + RANDOM % 20000 ))
@@ -101,7 +101,7 @@ ok "custom icon kept through a replace; official icon restored on request"
 
 # Requirements on a simulated fuse3-only system.
 root="$out/sys"; mkdir -p "$root/usr/lib" "$root/usr/bin"; : > "$root/usr/bin/fusermount3"
-v=$(GEARLEVER_COSMIC_SYSTEM_ROOT="$root" run --cmd 'app.requirements={"app":"old_tool"}' | jq_py 'd["results"][0]["data"]["verdict"], d["results"][0]["data"]["runtime"]')
+v=$(COGBOX_SYSTEM_ROOT="$root" run --cmd 'app.requirements={"app":"old_tool"}' | jq_py 'd["results"][0]["data"]["verdict"], d["results"][0]["data"]["runtime"]')
 [[ $v == "('missing', 'fuse2')" ]] || fail "fuse2 app on fuse3-only system: $v"
 ok "a FUSE 2 AppImage is reported as missing libfuse.so.2 on a fuse3-only system"
 
@@ -114,12 +114,12 @@ f=$(run --cmd 'app.list={}' | jq_py '[(a["id"], a["flatpak"]) for a in d["result
 rm "$fp/org.example.SkyNotes.desktop"
 ok "an AppImage also installed as a Flatpak is flagged ($f)"
 
-# cli.link puts the CLI on PATH as ~/.local/bin/gearlever-cosmic-cli, and only touches its own link.
-link="$H/.local/bin/gearlever-cosmic-cli"
+# cli.link puts the CLI on PATH as ~/.local/bin/cogbox-cli, and only touches its own link.
+link="$H/.local/bin/cogbox-cli"
 run --cmd 'cli.link={"enabled":true}' | grep -q "Create the link" || fail "cli.link plan"
 [[ ! -e $link ]] || fail "cli.link plan changed files"
 run --apply --cmd 'cli.link={"enabled":true}' >/dev/null
-[[ -L $link ]] && "$link" --version | grep -q '^gearlever-cosmic-cli ' || fail "cli.link: the link must start the CLI"
+[[ -L $link ]] && "$link" --version | grep -q '^cogbox-cli ' || fail "cli.link: the link must start the CLI"
 [[ $(run --cmd 'settings.get={}' | jq_py 'd["results"][0]["data"]["cli_link"]["ours"]') == True ]] || fail "settings.get cli_link"
 run --apply --cmd 'cli.link={"enabled":false}' >/dev/null
 [[ ! -e $link && ! -L $link ]] || fail "cli.link off must move the link to the Trash"
@@ -127,7 +127,7 @@ printf '#!/bin/sh\n' > "$link"
 run --cmd 'cli.link={"enabled":true}' >/dev/null 2>&1 && fail "cli.link must refuse a foreign file"
 [[ $(cat "$link") == '#!/bin/sh' ]] || fail "a foreign file was changed"
 rm "$link"
-ok "cli.link creates, uses and removes ~/.local/bin/gearlever-cosmic-cli, and leaves foreign files alone"
+ok "cli.link creates, uses and removes ~/.local/bin/cogbox-cli, and leaves foreign files alone"
 
 # Gear Lever compatible flags.
 "$cli" --list-installed --json | jq_py 'd["schema_version"], len(d["installed"])' | grep -qx "(1, 5)" || fail "--list-installed --json"

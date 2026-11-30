@@ -5,19 +5,19 @@
 # A running fixture app leaves a helper that ignores SIGTERM, like Electron
 # apps leave a background server, so Quit leaves it and Force Quit stops it.
 #
-# Usage: verification/gui-quit-and-update-all.sh [BUILD_DIR]   (windows go to "Desktop 2")
+# Usage: verification/gui-quit-and-update-all.sh [BUILD_DIR]   (windows kept behind all others)
 # Expected: "ok:" lines, renders under the output folder, "PASS", exit 0.
 set -euo pipefail
-# Test windows go to a separate virtual desktop (verification/on-desktop.sh),
-# never onto the desktop in use. GEARLEVER_TEST_HERE=1 opts out.
-if [[ -z ${GEARLEVER_ON_TEST_DESKTOP:-} && -z ${GEARLEVER_TEST_HERE:-} ]]; then
+# Test windows stay behind all other windows (verification/keep-behind.sh), so
+# they never cover the desktop in use. GEARLEVER_TEST_HERE=1 opts out.
+if [[ -z ${GEARLEVER_KEPT_BEHIND:-} && -z ${GEARLEVER_TEST_HERE:-} ]]; then
   here=$(dirname -- "$0")
-  if [[ -n ${GEARLEVER_DESKTOP_BUS:-} ]]; then exec "$here/on-desktop.sh" "$0" "$@"; fi
-  exec "$here/on-desktop.sh" "$here/private-bus.sh" "$0" "$@"
+  if [[ -n ${GEARLEVER_DESKTOP_BUS:-} ]]; then exec "$here/keep-behind.sh" "$0" "$@"; fi
+  exec "$here/keep-behind.sh" "$here/private-bus.sh" "$0" "$@"
 fi
 cd -- "$(dirname -- "$0")/.."
 bin="$(realpath "${1:-target/debug}")"
-[[ -x $bin/gearlever-cosmic && -x $bin/gearlever-cosmic-cli ]] || cargo build --bins
+[[ -x $bin/cogbox && -x $bin/cogbox-cli ]] || cargo build --bins
 cargo build -q --release --example fixture_runtime
 out="$PWD/verification/out-quit-updateall-$(date +%Y%m%d-%H%M%S)"
 port=$(( 20000 + RANDOM % 20000 ))
@@ -28,7 +28,7 @@ mkdir -p "$H/.config/cosmic"
 cp -r "$HOME"/.config/cosmic/com.system76.CosmicTheme.* "$HOME"/.config/cosmic/com.system76.CosmicTk "$H/.config/cosmic/" 2>/dev/null || true
 export HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_CACHE_HOME="$H/.cache"
 unset HOST_XDG_DATA_HOME
-cli="$bin/gearlever-cosmic-cli"
+cli="$bin/cogbox-cli"
 /usr/bin/python3 verification/slow-http-server.py "$port" "$out/server" 0.4 >"$out/server.log" 2>&1 &
 server=$!
 pids=()
@@ -136,10 +136,6 @@ ok "remove dialog renders 9 (dark) and 10 (light)"
 # Renders from a window that stopped presenting (hidden desktop, screen off)
 # all repeat its first frame; such a run proves the logic, not the layout.
 same=$(sha256sum "$out"/*.png | awk '{print $1}' | sort | uniq -d | wc -l)
-if [[ -n ${GEARLEVER_ON_TEST_DESKTOP:-} ]]; then
-  echo "note: the window ran on a hidden test desktop, so its renders show only its first frame; the checks above are the result (layout needs GEARLEVER_TEST_HERE=1)"
-else
-  [[ $same -eq 0 ]] || fail "$same renders are identical: the window did not redraw (screen off?), so they show nothing; the checks above still passed"
-  ok "every render differs"
-fi
+[[ $same -eq 0 ]] || fail "$same renders are identical: the window did not redraw (screen off, or the window was not on a shown desktop?), so they show nothing; the checks above still passed"
+ok "every render differs"
 echo "PASS ($out)"

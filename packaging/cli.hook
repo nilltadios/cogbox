@@ -1,10 +1,10 @@
-# Gear Lever COSMIC: run the agent CLI instead of the window when asked.
-#   /path/to/GearLever_COSMIC-VERSION-ARCH.AppImage cli ARGS...
-#   a symlink to the AppImage named gearlever-cosmic-cli
+# Cogbox: run the agent CLI instead of the window when asked.
+#   /path/to/Cogbox-VERSION-ARCH.AppImage cli ARGS...
+#   a symlink to the AppImage named cogbox-cli
 case "${ARG0##*/}" in
-	gearlever-cosmic-cli*) exec "$APPDIR"/bin/gearlever-cosmic-cli "$@" ;;
+	cogbox-cli*) exec "$APPDIR"/bin/cogbox-cli "$@" ;;
 esac
 if [ "${1:-}" = cli ]; then
 	shift
-	exec "$APPDIR"/bin/gearlever-cosmic-cli "$@"
+	exec "$APPDIR"/bin/cogbox-cli "$@"
 fi

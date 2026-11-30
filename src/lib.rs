@@ -18,7 +18,7 @@ pub mod ui_client;
 pub mod ui_protocol;
 pub mod updates;
 
-pub const APP_ID: &str = "dev.nilltadios.GearLeverCosmic";
+pub const APP_ID: &str = "dev.nilltadios.Cogbox";
 
 pub fn now_nanos() -> u128 {
     std::time::SystemTime::now()
@@ -50,7 +50,7 @@ pub fn appimage_self() -> Option<std::path::PathBuf> {
 /// symlink it was started through), the CLI's name when that resolves on
 /// PATH to this build, its full path otherwise.
 pub fn cli_command() -> String {
-    const NAME: &str = "gearlever-cosmic-cli";
+    const NAME: &str = "cogbox-cli";
     if let Some(appimage) = appimage_self() {
         if let Some(arg0) = std::env::var_os("ARGV0").or_else(|| std::env::var_os("ARG0")) {
             let arg0 = std::path::PathBuf::from(arg0);
@@ -98,15 +98,15 @@ pub fn with_cli_command(text: &str) -> String {
 }
 
 fn replace_cli_command(text: &str, command: &str) -> String {
-    if command == "gearlever-cosmic-cli" {
+    if command == "cogbox-cli" {
         return text.into();
     }
-    text.replace("gearlever-cosmic-cli ", &format!("{command} "))
+    text.replace("cogbox-cli ", &format!("{command} "))
 }
 
 /// Marker set by `packaging/vulkan-icd.hook` to the exact `VK_DRIVER_FILES`
 /// value it synthesized for this AppImage process.
-pub const HOOK_VK_DRIVER_FILES_ENV: &str = "GEARLEVER_COSMIC_HOOK_VK_DRIVER_FILES";
+pub const HOOK_VK_DRIVER_FILES_ENV: &str = "COGBOX_HOOK_VK_DRIVER_FILES";
 
 /// Variables an AppImage runtime sets for itself; programs this app starts
 /// must not inherit them.
@@ -148,28 +148,28 @@ mod tests {
     #[test]
     fn shell_quote_leaves_plain_paths_and_quotes_the_rest() {
         assert_eq!(
-            super::shell_quote("/home/me/AppImages/gear_lever_cosmic.appimage"),
-            "/home/me/AppImages/gear_lever_cosmic.appimage"
+            super::shell_quote("/home/me/AppImages/cogbox.appimage"),
+            "/home/me/AppImages/cogbox.appimage"
         );
         assert_eq!(super::shell_quote("/a b/it's"), "'/a b/it'\\''s'");
     }
 
     /// The guide and bundled docs show the command that really starts the
-    /// CLI. Release files are named GearLever_COSMIC-VERSION-ARCH.AppImage
+    /// CLI. Release files are named Cogbox-VERSION-ARCH.AppImage
     /// and users rename them, so no text may name one fixed file.
     #[test]
     fn bundled_texts_name_the_real_cli_command() {
         let guide = include_str!("guide.txt");
-        let appimage = "/home/me/AppImages/gear_lever_cosmic.appimage cli";
+        let appimage = "/home/me/AppImages/cogbox.appimage cli";
         let shown = super::replace_cli_command(guide, appimage);
         assert!(shown.contains(&format!("Run every command as:  {appimage} ...")));
-        assert!(shown.starts_with("Gear Lever COSMIC: agent guide"));
+        assert!(shown.starts_with("Cogbox: agent guide"));
         assert!(shown.contains(&format!("{appimage} manages AppImages")));
         let texts =
             std::iter::once(guide).chain(crate::automation::DOCS.iter().map(|(.., text)| *text));
         for text in texts {
             assert!(
-                !text.contains("GearLever_COSMIC-x86_64.AppImage"),
+                !text.contains("Cogbox-x86_64.AppImage"),
                 "a bundled text names a fixed AppImage file"
             );
         }
@@ -198,7 +198,7 @@ mod tests {
                 .collect()
         };
 
-        let hook_val = "/run/user/1000/gearlever-cosmic-vk-icd/radeon_icd.json";
+        let hook_val = "/run/user/1000/cogbox-vk-icd/radeon_icd.json";
         // Hook-synthesized VK_DRIVER_FILES is removed from child processes.
         let r = removed(Some(hook_val), Some(hook_val));
         assert!(r.iter().any(|k| k == "VK_DRIVER_FILES"), "{r:?}");

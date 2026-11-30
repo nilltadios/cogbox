@@ -14,10 +14,10 @@ pub struct FlatpakApp {
     pub wm_class: Option<String>,
 }
 
-/// Folders with the menu entries Flatpak exports. GEARLEVER_COSMIC_SYSTEM_ROOT
+/// Folders with the menu entries Flatpak exports. COGBOX_SYSTEM_ROOT
 /// moves the system installation (for tests, as in the requirements check).
 fn export_dirs(paths: &Paths) -> Vec<PathBuf> {
-    let system_root = std::env::var_os("GEARLEVER_COSMIC_SYSTEM_ROOT")
+    let system_root = std::env::var_os("COGBOX_SYSTEM_ROOT")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| {

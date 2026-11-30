@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build release binaries and the AppImage inside the Ubuntu 26.04 container
 # (podman or docker), for this machine's architecture (x86_64 or aarch64).
-# Output: dist/GearLever_COSMIC-VERSION-ARCH.AppImage,
+# Output: dist/Cogbox-VERSION-ARCH.AppImage,
 # .zsync and .sha256. Cargo downloads and build artifacts are cached in
 # packaging/cache. Nothing is installed on the host.
 # Usage: [OUT=dir] packaging/container-build.sh   (default OUT=dist)
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 engine=$(command -v podman || command -v docker)
-image=localhost/gearlever-cosmic-build:26.04
+image=localhost/cogbox-build:26.04
 "$engine" build -q -t "$image" -f packaging/Containerfile packaging >/dev/null
 mkdir -p packaging/cache/cargo/registry packaging/cache/cargo/git packaging/cache/target "${OUT:-dist}"
 "$engine" run --rm \

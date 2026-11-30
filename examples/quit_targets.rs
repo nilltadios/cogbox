@@ -7,7 +7,7 @@ fn main() {
     let path = std::env::args_os()
         .nth(1)
         .expect("usage: quit_targets APPIMAGE");
-    match gearlever_cosmic::relaunch::quit_targets(std::path::Path::new(&path)) {
+    match cogbox::relaunch::quit_targets(std::path::Path::new(&path)) {
         Ok(list) => println!("{}", serde_json::to_string_pretty(&list).unwrap()),
         Err(e) => {
             eprintln!("{e}");

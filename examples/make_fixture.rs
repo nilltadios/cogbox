@@ -9,7 +9,7 @@
 use backhand::{FilesystemWriter, NodeHeader};
 use std::{fs, io::Cursor, path::Path};
 
-const PNG_RED: &[u8] = include_bytes!("../resources/dev.nilltadios.GearLeverCosmic.png");
+const PNG_RED: &[u8] = include_bytes!("../resources/dev.nilltadios.Cogbox.png");
 
 fn svg(color: &str, letter: &str) -> Vec<u8> {
     format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='56' height='56' rx='14' fill='{color}'/><text x='32' y='43' font-size='30' font-family='sans-serif' text-anchor='middle' fill='white'>{letter}</text></svg>").into_bytes()
@@ -57,7 +57,7 @@ fn desktop(name: &str, exec: &str, version: Option<&str>, extra: &str) -> Vec<u8
     let v = version
         .map(|v| format!("X-AppImage-Version={v}\n"))
         .unwrap_or_default();
-    format!("[Desktop Entry]\nType=Application\nName={name}\nComment=Fixture app for Gear Lever COSMIC tests\nExec={exec} %U\nIcon={exec}\nCategories=Utility;\n{v}{extra}").into_bytes()
+    format!("[Desktop Entry]\nType=Application\nName={name}\nComment=Fixture app for Cogbox tests\nExec={exec} %U\nIcon={exec}\nCategories=Utility;\n{v}{extra}").into_bytes()
 }
 
 fn main() {
