@@ -27,6 +27,11 @@ def cmd(*args):
 
 
 def fetch_json(url):
+    if url.startswith("https://api.github.com/"):
+        path = url.removeprefix("https://api.github.com/")
+        gh = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        if gh.returncode == 0:
+            return json.loads(gh.stdout)
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read())
