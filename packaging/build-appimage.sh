@@ -20,8 +20,8 @@
 # wrong folder.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-QS_COMMIT=a159da2858637fc3e8c480581b2999640ebbfe30
-QS_SHA=6fc4f4561288297a7f8237f92b872656be1b7a4ba534f2b6cb9cfecabcddfd9d
+QS_COMMIT=696fe8cdd5d8e9f8118ace2ac2334785cffe2f23
+QS_SHA=c9eb0e37ac3b76293f2a1fbd38f7f66fdcc374823c467404d4932e06a116322c
 bin="$(realpath "${1:-target/release}")"
 out="$(realpath -m "${2:-dist}")"
 
@@ -64,8 +64,8 @@ done
 # be built for it (checked before ldd, which cannot read foreign binaries).
 arch=$(uname -m)
 case $arch in
-  x86_64) RT_SHA=649948f2bf4c012fa909f0b746949f22e97fd4a9b86ae1aea0512b70813a9248 ;;
-  aarch64) RT_SHA=601aeaa0047c3103bffab41081c5acd25b2f449a74ea47cbafe95cc31b577716 ;;
+  x86_64) RT_SHA=57ae5846262a1d1063f758d9a7ade463e62ad37d5996a67a8a95172572257678 ;;
+  aarch64) RT_SHA=421e4da1c515f658701f6873e0ef71e87c3c5b5ec3ba94f1b8aaa3b66970e89f ;;
   *) echo "Unsupported architecture $arch: AppImages are built for x86_64 and aarch64" >&2; exit 1 ;;
 esac
 for b in cogbox cogbox-cli; do
@@ -106,8 +106,8 @@ chmod +x "$qs"
 # with settings embedded. REUSE_CHECK_DELAY=0: otherwise uruntime keeps its mount helper
 # alive for reuse, holding the caller's stdout open, so `out=$(AppImage cli ...)`
 # took about 6 s instead of 0.2 s.
-RT_URL=https://github.com/VHSgunzo/uruntime/releases/download/v0.8.3/uruntime-appimage-dwarfs-lite-$arch
-rt_cache="$cache/uruntime-appimage-dwarfs-lite-v0.8.3-$arch"
+RT_URL=https://github.com/VHSgunzo/uruntime/releases/download/v0.8.5/uruntime-appimage-dwarfs-lite-$arch
+rt_cache="$cache/uruntime-appimage-dwarfs-lite-v0.8.5-$arch"
 if [[ ! -f $rt_cache ]] || ! echo "$RT_SHA  $rt_cache" | sha256sum -c --status; then
   curl -fsSL -o "$rt_cache.part" "$RT_URL"
   echo "$RT_SHA  $rt_cache.part" | sha256sum -c --status || { echo "uruntime checksum mismatch" >&2; rm -f "$rt_cache.part"; exit 1; }
