@@ -74,6 +74,10 @@ for b in cogbox cogbox-cli; do
     x86_64:3e00|aarch64:b700) ;;
     *) echo "$bin/$b is not built for $arch (ELF machine $bin_arch)" >&2; exit 1 ;;
   esac
+  if ldd "$bin/$b" | grep -Eqi 'libcrypto|aws-lc'; then
+    echo "$bin/$b dynamically links host libcrypto/aws-lc; rebuild with AWS_LC_SYS_USE_SYSTEM=0 (see .cargo/config.toml)" >&2
+    exit 1
+  fi
 done
 
 # quick-sharun looks for libc only in /usr/lib/<arch>-linux-gnu and /usr/lib

@@ -16,8 +16,16 @@ inner_bus=${DBUS_SESSION_BUS_ADDRESS:-}
 [[ $# -gt 0 ]] || { echo "usage: $0 COMMAND [ARGS...]" >&2; exit 2; }
 prefix=dev.nilltadios.cogbox
 export DBUS_SESSION_BUS_ADDRESS=${GEARLEVER_DESKTOP_BUS:-${DBUS_SESSION_BUS_ADDRESS:-}}
-qdbus=$(command -v qdbus-qt6 || command -v qdbus) || { echo "keep-behind.sh: qdbus-qt6 not found" >&2; exit 2; }
-"$qdbus" org.kde.KWin /Scripting >/dev/null 2>&1 || { echo "keep-behind.sh: KWin scripting is not reachable on this session bus" >&2; exit 2; }
+qdbus=$(command -v qdbus-qt6 || command -v qdbus || true)
+if [[ -z $qdbus ]] || ! "$qdbus" org.kde.KWin /Scripting >/dev/null 2>&1; then
+  # On KDE Plasma, never silently bypass KWin keep-behind if scripting is broken.
+  if [[ :${XDG_CURRENT_DESKTOP:-}: == *KDE* ]]; then
+    echo "keep-behind.sh: KWin scripting is not reachable on this KDE session bus" >&2
+    exit 2
+  fi
+  echo "keep-behind.sh: KWin is not present on ${XDG_CURRENT_DESKTOP:-this desktop}; running window test directly" >&2
+  exec env DBUS_SESSION_BUS_ADDRESS="$inner_bus" GEARLEVER_KEPT_BEHIND=1 "$@"
+fi
 
 script_name="gearlever-test-behind-$$"
 script_file=$(mktemp --suffix=.js)
@@ -49,7 +57,7 @@ cleanup() {
 trap cleanup EXIT
 "$qdbus" org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$script_file" "$script_name" >/dev/null
 "$qdbus" org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null
-echo "keep-behind.sh: Gear Lever test windows stay behind all other windows" >&2
+echo "keep-behind.sh: Cogbox test windows stay behind all other windows" >&2
 set +e
 DBUS_SESSION_BUS_ADDRESS=$inner_bus GEARLEVER_KEPT_BEHIND=1 "$@"
 rc=$?

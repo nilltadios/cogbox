@@ -4,20 +4,23 @@ tokio                  req 1        locked 1.54.1     latest 1.54.1     ok
 url                    req 2        locked 2.5.9      latest 2.5.9      ok
 env_logger             req 0.11     locked 0.11.12    latest 0.11.12    ok
 clap                   req 4        locked 4.6.10     latest 4.6.10     ok
-schemars               req 1        locked            latest 1.2.3      ok
+schemars               req 1        locked 1.2.3      latest 1.2.3      ok
 ctrlc                  req 3        locked 3.5.4      latest 3.5.4      ok
 image                  req 0.25     locked 0.25.10    latest 0.25.10    ok
-zbus                   req 6        locked            latest 6.6.0      ok
+zbus                   req 6        locked 6.6.0      latest 6.6.0      ok
 trash                  req 5        locked 5.4.0      latest 5.4.0      ok
 backhand               req 0.25     locked 0.25.5     latest 0.25.5     ok
 ureq                   req 3        locked 3.6.0      latest 3.6.0      ok
 sha1                   req 0.11     locked 0.11.0     latest 0.11.0     ok
-sha2                   req 0.11     locked            latest 0.11.3     ok
+sha2                   req 0.11     locked 0.11.3     latest 0.11.3     ok
 md-5                   req 0.11     locked 0.11.0     latest 0.11.0     ok
-base64                 req 0.23     locked            latest 0.23.1     ok
+base64                 req 0.23     locked 0.23.1     latest 0.23.1     ok
 glob                   req 0.3      locked 0.3.4      latest 0.3.4      ok
 dwarfs                 req 0.2      locked 0.2.1      latest 0.2.1      ok
 suppaftp               req 13       locked 13.1.0     latest 13.1.0     ok
 tempfile               req 3        locked 3.27.0     latest 3.27.0     ok
 libcosmic pinned 2307d94f5d41 upstream 2307d94f5d41 ok
-rust: rustc 1.100.1 (20ddd0171 2026-11-25) (latest stable: 1.100.1 (20ddd0171 2026-11-25))
+rust: rustc 1.100.1 (20ddd0171 2026-11-25) (toolchain=1.100.1, Containerfile=1.100.1, latest stable=1.100.1 (20ddd0171 2026-11-25)) ok
+quick-sharun pinned 696fe8cdd5d8 upstream 696fe8cdd5d8 ok
+uruntime pinned v0.8.5 upstream v0.8.5 ok
+dwarfs-rs#1 state=open pinned=c008c05d232d pr_head=c008c05d232d ok (patch still needed)

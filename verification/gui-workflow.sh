@@ -8,8 +8,8 @@
 # Expected: "ok:" lines, renders under the output folder, "PASS", exit 0.
 set -euo pipefail
 # Test windows stay behind all other windows (verification/keep-behind.sh), so
-# they never cover the desktop in use. GEARLEVER_TEST_HERE=1 opts out.
-if [[ -z ${GEARLEVER_KEPT_BEHIND:-} && -z ${GEARLEVER_TEST_HERE:-} ]]; then
+# they never cover the desktop in use. COGBOX_TEST_HERE=1 (or legacy GEARLEVER_TEST_HERE=1) opts out.
+if [[ -z ${GEARLEVER_KEPT_BEHIND:-} && -z ${COGBOX_TEST_HERE:-${GEARLEVER_TEST_HERE:-}} ]]; then
   here=$(dirname -- "$0")
   if [[ -n ${GEARLEVER_DESKTOP_BUS:-} ]]; then exec "$here/keep-behind.sh" "$0" "$@"; fi
   exec "$here/keep-behind.sh" "$here/private-bus.sh" "$0" "$@"
