@@ -212,7 +212,7 @@ impl App {
                 }
             }
         }
-        if self.core.window.show_context {
+        if self.settings_open {
             self.settings_controls(&mut list);
         }
         match self.page {
@@ -701,7 +701,7 @@ impl App {
         });
         json!({"instance":self.ui_instance,"process_id":std::process::id(),"page":self.page.name(),"page_id":self.page.slug(),
             "loading":self.loading,"busy":self.busy(),"checking":self.checking_all || !self.checking.is_empty(),
-            "icon_theme":cosmic::icon_theme::default(),"icons_missing":missing_icons(),"settings_open":self.core.window.show_context,"settings":self.settings,"rendered_theme_dark":cosmic::theme::active().theme_type.is_dark(),
+            "icon_theme":cosmic::icon_theme::default(),"icons_missing":missing_icons(),"settings_open":self.settings_open,"settings":self.settings,"rendered_theme_dark":cosmic::theme::active().theme_type.is_dark(),
             "dialog":self.dialog.as_ref().map(|d| match d {
                 Dialog::Remove(apps) => json!({"kind":"remove","apps":apps.iter().map(|a| json!({"id":a.id,"name":a.name,"path":a.path})).collect::<Vec<_>>(),
                     "explanation":"The AppImage, its menu entry and its icon move to the Trash."}),

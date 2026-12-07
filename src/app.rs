@@ -309,6 +309,7 @@ pub struct App {
     pub verified: bool,
     pub drag_over: bool,
     pub dialog: Option<Dialog>,
+    pub settings_open: bool,
     pub job: Option<RunningJob>,
     pub outcome: Option<Outcome>,
     pub notice: Option<String>,
@@ -561,6 +562,10 @@ fn load(paths: Paths, settings: Settings) -> Loaded {
 }
 
 impl App {
+    fn set_settings_open(&mut self, open: bool) {
+        self.settings_open = open;
+        self.set_show_context(open);
+    }
     pub fn app(&self, id: &str) -> Option<&AppItem> {
         self.inventory.apps.iter().find(|a| a.id == id)
     }
@@ -2223,6 +2228,7 @@ impl cosmic::Application for App {
             verified: false,
             drag_over: false,
             dialog: None,
+            settings_open: false,
             job: None,
             outcome: None,
             notice,
@@ -2262,10 +2268,7 @@ impl cosmic::Application for App {
             Task::batch([title, load, restore.map(cosmic::Action::App), open]),
         )
     }
-    fn nav_bar(&self) -> Option<Element<'_, cosmic::Action<Message>>> {
-        if !self.core.nav_bar_active() {
-            return None;
-        }
+    fn nav_bar(&self) -> Element<'_, cosmic::Action<Message>> {
         let sidebar = widget::nav_bar(&self.nav, |id| {
             cosmic::Action::Cosmic(cosmic::app::Action::NavBar(id))
         })
@@ -2273,13 +2276,13 @@ impl cosmic::Application for App {
         .on_surface_action(|action| cosmic::Action::Surface(action.flatten()))
         .into_container()
         .height(Length::Fill);
-        Some(if self.core.is_condensed() {
+        if self.core.is_condensed() {
             sidebar.width(Length::Shrink).into()
         } else {
             sidebar
                 .width(Length::Fixed(self.clamp_nav_width(self.nav_width)))
                 .into()
-        })
+        }
     }
     fn on_nav_select(&mut self, id: nav_bar::Id) -> Task<Message> {
         match self.nav.data::<Page>(id).copied() {
@@ -2287,10 +2290,7 @@ impl cosmic::Application for App {
             None => Task::none(),
         }
     }
-    fn context_drawer(&self) -> Option<cosmic::app::context_drawer::ContextDrawer<'_, Message>> {
-        if !self.core.window.show_context {
-            return None;
-        }
+    fn context_drawer(&self) -> cosmic::widget::ContextDrawer<'_, Message> {
         let s = &self.settings;
         let set = |f: fn(bool) -> SettingChange| move |v| Message::Setting(f(v));
         let general = widget::settings::section()
@@ -2388,10 +2388,7 @@ impl cosmic::Application for App {
             .push(cli)
             .push(appearance)
             .push(migrate);
-        Some(
-            cosmic::app::context_drawer::context_drawer(content, Message::CloseSettings)
-                .title("Settings"),
-        )
+        widget::context_drawer(content, Message::CloseSettings).title("Settings")
     }
     fn dbus_activation(&mut self, message: cosmic::dbus_activation::Message) -> Task<Message> {
         use cosmic::dbus_activation::Details;
@@ -2541,8 +2538,8 @@ impl cosmic::Application for App {
         if self.dialog.take().is_some() {
             return Task::none();
         }
-        if self.core.window.show_context {
-            self.set_show_context(false);
+        if self.settings_open {
+            self.set_settings_open(false);
         } else if self.detail_open {
             self.detail_open = false;
         } else {
@@ -3505,8 +3502,8 @@ impl cosmic::Application for App {
                     return self.run_ops(ops);
                 }
             }
-            Message::Settings => self.set_show_context(!self.core.window.show_context),
-            Message::CloseSettings => self.set_show_context(false),
+            Message::Settings => self.set_settings_open(!self.settings_open),
+            Message::CloseSettings => self.set_settings_open(false),
             Message::About => self.dialog = Some(Dialog::About),
             Message::ClearNotice => self.notice = None,
             Message::ClearOutcome => self.outcome = None,
@@ -3608,7 +3605,7 @@ impl App {
                 self.switch(Page::Add)
             }
             "settings" => {
-                self.set_show_context(true);
+                self.set_settings_open(true);
                 Task::none()
             }
             "about" => {
