@@ -956,7 +956,7 @@ dependencies = [
 
 [[package]]
 name = "cogbox"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "backhand",
  "base64 0.23.1",
