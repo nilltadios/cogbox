@@ -74,7 +74,8 @@ old_file=$(readlink /proc/$app_pid/exe)
 v=$(run --cmd 'app.info={"app":"demo_editor"}' | jq_py 'd["results"][0]["data"]["version"], d["results"][0]["data"]["running"]["old_version"]')
 [[ $v == "('1.1', True)" ]] || fail "after update expected 1.1 from the file, old version running: $v"
 grep -q '^X-AppImage-Version=' "$H/.local/share/applications/demo_editor.desktop" && fail "the menu entry should carry no version"
-ok "updated to 1.1 in place while running; the app kept running on the old file; the menu entry carries no version"
+rg -q '^StartupWMClass=demo-editor-app$' "$H/.local/share/applications/demo_editor.desktop" || fail "update should refresh StartupWMClass"
+ok "updated to 1.1 in place while running; the app kept running on the old file; StartupWMClass refreshed and no version in menu entry"
 ls "$H/.local/share/Trash/files" | grep -q "demo_editor.appimage.replaced" || fail "replaced version should be in the Trash"
 ok "replaced version kept in the Trash"
 
@@ -87,7 +88,8 @@ v=$(run --cmd 'app.info={"app":"sky_notes"}' | jq_py 'd["results"][0]["data"]["v
 run --apply --cmd 'app.sync-menu={"apps":["sky_notes"]}' >/dev/null
 grep -q '^Name=Sky Notes$' "$H/.local/share/applications/sky_notes.desktop" || fail "reload should keep the name"
 grep -q '^X-AppImage-Version=' "$H/.local/share/applications/sky_notes.desktop" && fail "reload should write no version"
-ok "a self-updated file shows its real version (2.1.0) without touching the menu entry; Reload rewrites it with no version"
+rg -q '^StartupWMClass=sky-notes-app$' "$H/.local/share/applications/sky_notes.desktop" || fail "reload should refresh StartupWMClass"
+ok "a self-updated file shows its real version (2.1.0) without touching the menu entry; Reload rewrites it with the new StartupWMClass and no version"
 
 # Custom icon kept across an update.
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="gold"/></svg>' > "$H/my.svg"

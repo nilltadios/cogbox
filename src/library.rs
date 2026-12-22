@@ -268,9 +268,10 @@ pub fn flatpak_duplicate(
     let embedded = meta
         .and_then(|m| m.desktop_entry.as_deref())
         .map(DesktopFile::parse);
-    let wm_class = menu
-        .main("StartupWMClass")
-        .or_else(|| embedded.as_ref().and_then(|d| d.main("StartupWMClass")));
+    let wm_class = embedded
+        .as_ref()
+        .and_then(|d| d.main("StartupWMClass"))
+        .or_else(|| menu.main("StartupWMClass"));
     let names = [
         meta.and_then(|m| m.name.as_deref()).unwrap_or(""),
         menu_name.unwrap_or(""),
@@ -476,5 +477,54 @@ mod tests {
         assert!(!a.external);
         assert_eq!(inv.find("Mendeley").unwrap().id, "mendeley");
         assert!(inv.find("nope").is_err());
+    }
+
+    #[test]
+    fn flatpak_duplicate_prefers_embedded_startup_wm_class() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = crate::paths::fixture(dir.path());
+        let folder = dir.path().join("AppImages");
+        fs::create_dir_all(&folder).unwrap();
+        let menu = DesktopFile::parse("[Desktop Entry]\nName=App\nStartupWMClass=OldClass\n");
+
+        let app_new = fixture(
+            &folder,
+            "new.appimage",
+            "",
+            &[(
+                "/app.desktop",
+                b"[Desktop Entry]\nName=App\nExec=app\nStartupWMClass=com.example.NewClass\n",
+            )],
+            &[],
+        );
+        let meta = appimage::inspect_cached(&paths, &app_new, false).unwrap();
+        let flatpaks = [crate::flatpak::FlatpakApp {
+            id: "com.example.NewId".into(),
+            name: "Different Name".into(),
+            wm_class: Some("com.example.NewClass".into()),
+        }];
+        assert_eq!(
+            flatpak_duplicate(&flatpaks, Some(&meta), &menu, Some("App")).as_deref(),
+            Some("com.example.NewId")
+        );
+
+        // Falls back to the menu entry when the AppImage omits StartupWMClass.
+        let app_no_wm = fixture(
+            &folder,
+            "nowm.appimage",
+            "",
+            &[("/app.desktop", b"[Desktop Entry]\nName=App\nExec=app\n")],
+            &[],
+        );
+        let meta_no_wm = appimage::inspect_cached(&paths, &app_no_wm, false).unwrap();
+        let flatpaks_old = [crate::flatpak::FlatpakApp {
+            id: "com.example.OldId".into(),
+            name: "Different Name".into(),
+            wm_class: Some("OldClass".into()),
+        }];
+        assert_eq!(
+            flatpak_duplicate(&flatpaks_old, Some(&meta_no_wm), &menu, Some("App")).as_deref(),
+            Some("com.example.OldId")
+        );
     }
 }

@@ -515,28 +515,39 @@ struct EntryInput<'a> {
     existing: Option<&'a DesktopFile>,
 }
 
-/// Keys a refresh copies from the AppImage's own entry when the menu entry
-/// lacks them. StartupWMClass lets the panel match the running window.
-const FILLED_KEYS: [&str; 8] = [
+/// Keys a refresh copies from the AppImage's own entry only when the menu
+/// entry lacks them, so hand-edited categories, comments or terminal flags
+/// stay intact.
+const FILLED_KEYS: [&str; 7] = [
     "Comment",
     "Categories",
     "Keywords",
     "MimeType",
-    "StartupWMClass",
     "StartupNotify",
     "Terminal",
     "GenericName",
 ];
 
+/// Keys a refresh always updates when the AppImage's own entry provides a
+/// value. StartupWMClass matches the running window's Wayland app_id / X11
+/// WM_CLASS, so keeping an old value after an upstream rename breaks the
+/// panel icon. When the AppImage omits it, any existing value is kept.
+const UPDATED_KEYS: [&str; 1] = ["StartupWMClass"];
+
 fn compose_entry(input: EntryInput) -> DesktopFile {
     let mut d = match (input.existing, &input.meta.desktop_entry) {
         (Some(e), embedded) => {
-            // Keep the existing entry, but fill keys it lacks from the
-            // AppImage's own entry (an entry written before the metadata could
-            // be read has none of them). Present keys are never overwritten.
+            // Keep the existing entry: update window matching from the
+            // AppImage's own entry when it declares one, and fill other
+            // missing keys without overwriting hand-edited ones.
             let mut d = e.clone();
             if let Some(text) = embedded {
                 let own = DesktopFile::parse(text);
+                for key in UPDATED_KEYS {
+                    if let Some(v) = own.main(key) {
+                        d.set(MAIN, key, &v);
+                    }
+                }
                 for key in FILLED_KEYS {
                     if d.main(key).is_none()
                         && let Some(v) = own.main(key)
@@ -1370,8 +1381,19 @@ mod tests {
         (dir, paths, Settings::default())
     }
     fn demo(dir: &Path, name: &str, version: &str) -> PathBuf {
+        demo_with_wm_class(dir, name, version, Some("dev.example.Demo"))
+    }
+    fn demo_with_wm_class(
+        dir: &Path,
+        name: &str,
+        version: &str,
+        wm_class: Option<&str>,
+    ) -> PathBuf {
+        let wm_line = wm_class
+            .map(|w| format!("StartupWMClass={w}\n"))
+            .unwrap_or_default();
         let desktop = format!(
-            "[Desktop Entry]\nName=Demo App\nExec=demo --flag %U\nIcon=demo\nX-AppImage-Version={version}\nDBusActivatable=true\nStartupWMClass=dev.example.Demo\n\n[Desktop Action win]\nName=New window\nExec=demo --new\n"
+            "[Desktop Entry]\nName=Demo App\nExec=demo --flag %U\nIcon=demo\nCategories=Development;\nX-AppImage-Version={version}\nDBusActivatable=true\n{wm_line}\n[Desktop Action win]\nName=New window\nExec=demo --new\n"
         );
         fixture(
             dir,
@@ -1754,6 +1776,159 @@ mod tests {
             d.main("Exec").unwrap(),
             format!("env DESKTOPINTEGRATION=1 {} --flag %U", target.display())
         );
+    }
+
+    #[test]
+    fn reload_replace_and_update_update_changed_startup_wm_class() {
+        let (dir, paths, mut settings) = setup();
+        settings.move_on_integrate = false;
+        settings.keep_replaced_versions_in_trash = false;
+        let src = dir.path().join("src");
+        fs::create_dir_all(&src).unwrap();
+        execute(
+            Operation::Integrate {
+                file: demo_with_wm_class(&src, "v1.AppImage", "1.0", Some("OldClass")),
+                conflict: Conflict::Ask,
+                replace: None,
+                source: None,
+            },
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        let entry = paths.applications().join("demo_app.desktop");
+        // Hand-edit a FILLED_KEYS value to verify it stays preserved across refreshes.
+        let edited = fs::read_to_string(&entry)
+            .unwrap()
+            .replace("Categories=Development;", "Categories=Custom;");
+        fs::write(&entry, edited).unwrap();
+
+        // 1. Reload (SyncMenu) after a self-update that changed StartupWMClass.
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        let v2 = demo_with_wm_class(&src, "v2.AppImage", "2.0", Some("new-app"));
+        fs::rename(&v2, &app.path).unwrap();
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        execute(
+            Operation::SyncMenu(vec![app]),
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        let d = DesktopFile::parse(&fs::read_to_string(&entry).unwrap());
+        assert_eq!(d.main("StartupWMClass").as_deref(), Some("new-app"));
+        assert_eq!(d.main("Categories").as_deref(), Some("Custom;"));
+
+        // 2. Replace (Conflict::Replace) with another StartupWMClass.
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        let v3 = demo_with_wm_class(&src, "v3.AppImage", "3.0", Some("com.example.Replaced"));
+        execute(
+            Operation::Integrate {
+                file: v3,
+                conflict: Conflict::Replace,
+                replace: Some(app),
+                source: None,
+            },
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        let d = DesktopFile::parse(&fs::read_to_string(&entry).unwrap());
+        assert_eq!(
+            d.main("StartupWMClass").as_deref(),
+            Some("com.example.Replaced")
+        );
+        assert_eq!(d.main("Categories").as_deref(), Some("Custom;"));
+
+        // 3. Update over HTTP with another StartupWMClass.
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        let v4_bytes = fs::read(demo_with_wm_class(
+            &src,
+            "v4.AppImage",
+            "4.0",
+            Some("com.example.Updated"),
+        ))
+        .unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!(
+            "http://{}/Demo-4.0.AppImage",
+            listener.local_addr().unwrap()
+        );
+        let len = v4_bytes.len() as u64;
+        let server = std::thread::spawn(move || {
+            use std::io::{Read, Write};
+            let (mut conn, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let _ = conn.read(&mut request);
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                v4_bytes.len()
+            );
+            conn.write_all(head.as_bytes()).unwrap();
+            conn.write_all(&v4_bytes).unwrap();
+        });
+        let report = execute(
+            Operation::Update {
+                app,
+                download: crate::updates::Download {
+                    url,
+                    name: Some("Demo-4.0.AppImage".into()),
+                    size: Some(len),
+                    sha1: None,
+                    sha256: None,
+                    sha512: None,
+                },
+                version: Some("4.0".into()),
+            },
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        server.join().unwrap();
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        let d = DesktopFile::parse(&fs::read_to_string(&entry).unwrap());
+        assert_eq!(
+            d.main("StartupWMClass").as_deref(),
+            Some("com.example.Updated")
+        );
+        assert_eq!(d.main("Categories").as_deref(), Some("Custom;"));
+    }
+
+    #[test]
+    fn refresh_keeps_existing_startup_wm_class_when_appimage_omits_it() {
+        let (dir, paths, mut settings) = setup();
+        settings.move_on_integrate = false;
+        let src = dir.path().join("src");
+        fs::create_dir_all(&src).unwrap();
+        execute(
+            Operation::Integrate {
+                file: demo_with_wm_class(&src, "v1.AppImage", "1.0", Some("ManualClass")),
+                conflict: Conflict::Ask,
+                replace: None,
+                source: None,
+            },
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        let v2 = demo_with_wm_class(&src, "v2.AppImage", "2.0", None);
+        fs::rename(&v2, &app.path).unwrap();
+        let app = crate::library::load(&paths, &settings).apps.remove(0);
+        let desktop_file = app.desktop_file.clone();
+        execute(
+            Operation::SyncMenu(vec![app]),
+            &paths,
+            &settings,
+            &Job::default(),
+        )
+        .unwrap();
+        let d = DesktopFile::parse(&fs::read_to_string(&desktop_file).unwrap());
+        assert_eq!(d.main("StartupWMClass").as_deref(), Some("ManualClass"));
     }
 
     #[test]

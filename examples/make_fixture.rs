@@ -80,13 +80,18 @@ fn main() {
     }
     let base = format!("http://127.0.0.1:{port}");
     // 1. Demo Editor 1.0, update via a static URL to 1.1 on the server.
-    let editor = |v: &str| {
+    let editor = |v: &str, wm_class: &str| {
         appimage(
             &runtime,
             &[
                 (
                     "/demo-editor.desktop",
-                    desktop("Demo Editor", "demo-editor", Some(v), ""),
+                    desktop(
+                        "Demo Editor",
+                        "demo-editor",
+                        Some(v),
+                        &format!("StartupWMClass={wm_class}\n"),
+                    ),
                 ),
                 ("/demo-editor.svg", svg("#2f6fd8", "E")),
                 (
@@ -100,22 +105,27 @@ fn main() {
     };
     fs::write(
         downloads.join("Demo_Editor-1.0-x86_64.AppImage"),
-        editor("1.0"),
+        editor("1.0", "DemoEditor"),
     )
     .unwrap();
     fs::write(
         server.join("Demo_Editor-latest-x86_64.AppImage"),
-        editor("1.1"),
+        editor("1.1", "demo-editor-app"),
     )
     .unwrap();
     // 2. Sky Notes: an electron-updater app with a generic feed on the server.
-    let notes = |v: &str| {
+    let notes = |v: &str, wm_class: &str| {
         appimage(
             &runtime,
             &[
                 (
                     "/sky-notes.desktop",
-                    desktop("Sky Notes", "sky-notes", Some(v), ""),
+                    desktop(
+                        "Sky Notes",
+                        "sky-notes",
+                        Some(v),
+                        &format!("StartupWMClass={wm_class}\n"),
+                    ),
                 ),
                 ("/sky-notes.png", PNG_RED.to_vec()),
                 (
@@ -128,8 +138,12 @@ fn main() {
             "",
         )
     };
-    fs::write(downloads.join("Sky-Notes-2.0.0.AppImage"), notes("2.0.0")).unwrap();
-    let newer = notes("2.1.0");
+    fs::write(
+        downloads.join("Sky-Notes-2.0.0.AppImage"),
+        notes("2.0.0", "SkyNotes"),
+    )
+    .unwrap();
+    let newer = notes("2.1.0", "sky-notes-app");
     fs::create_dir_all(server.join("sky-notes")).unwrap();
     fs::write(server.join("sky-notes/Sky-Notes-2.1.0.AppImage"), &newer).unwrap();
     use base64::Engine;
